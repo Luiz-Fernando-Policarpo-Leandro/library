@@ -39,10 +39,10 @@ Execute `POST /api/backoffice/escritores`:
 
 ```json
 {
-  "Nome": "Ana Escritora",
-  "Email": "ana@example.com",
-  "Login": "ana",
-  "Senha": "SenhaForte123"
+  "nome": "Ana Escritora",
+  "email": "ana@example.com",
+  "login": "ana",
+  "senha": "SenhaForte123"
 }
 ```
 

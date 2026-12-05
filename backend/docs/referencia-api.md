@@ -34,10 +34,10 @@ Não há rota de exclusão de livros; publicação e disponibilidade são gerenc
 
 ```json
 {
-  "Nome": "Nome do leitor",
-  "Email": "leitor@example.com",
-  "Login": "leitor",
-  "Senha": "senha com pelo menos seis caracteres"
+  "nome": "Nome do leitor",
+  "email": "leitor@example.com",
+  "login": "leitor",
+  "senha": "senha com pelo menos seis caracteres"
 }
 ```
 

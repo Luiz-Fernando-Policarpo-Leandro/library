@@ -61,7 +61,7 @@ def upload_book_images(token: str, formats: tuple[str, ...] = ("PNG", "PNG", "PN
 
 
 def test_register_reader_and_unique_login():
-    payload = {"Nome": "Leitor", "Email": "leitor@example.com", "Login": "leitor", "Senha": "Senha123"}
+    payload = {"nome": "Leitor", "email": "leitor@example.com", "login": "leitor", "senha": "Senha123"}
     response = client.post("/api/auth/register", json=payload)
     assert response.status_code == 201
     assert response.json()["Perfil"] == "LEITOR"

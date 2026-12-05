@@ -18,10 +18,10 @@ def create_writer(payload: UserCreate, db: Session = Depends(get_db),
     try:
         return create_user(
             db,
-            name=payload.Nome,
-            email=str(payload.Email),
-            login=payload.Login,
-            password=payload.Senha,
+            name=payload.nome,
+            email=str(payload.email),
+            login=payload.login,
+            password=payload.senha,
             role=UserRole.WRITER,
         )
     except DuplicateUserError:
