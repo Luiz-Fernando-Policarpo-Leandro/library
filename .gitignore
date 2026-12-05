@@ -1,3 +1,8 @@
+# ==========================================
+# Documentação principal
+# ==========================================
+
+Teste_Desenvolvedor_FullStack.pdf
 
 # ==========================================
 # PYTHON / FASTAPI
@@ -98,6 +103,7 @@ Desktop.ini
 
 *.sqlite3
 *.db
+backend/uploads/
 
 # ==========================================
 # TEMPORARY FILES

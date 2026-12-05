@@ -1,0 +1,56 @@
+# Explicações: arquitetura e domínio
+
+Este documento explica conceitos e razões por trás da implementação. Para comandos e tarefas, use os [guias práticos](./guias-praticos.md); para contratos exatos, consulte a [referência](./referencia-api.md).
+
+## Limites entre camadas
+
+O backend é uma API FastAPI independente do frontend. As responsabilidades estão organizadas em:
+
+| Camada | Papel |
+| --- | --- |
+| `app/routers/` | Converte requisições HTTP em operações, injeta sessão/usuário e aplica autorização. |
+| `app/schemas/` | Valida dados de entrada e estrutura as respostas com Pydantic. |
+| `app/models/` | Define entidades SQLAlchemy e relacionamentos persistidos. |
+| `app/services/` | Centraliza lógica compartilhada, como armazenamento de imagens e criação de usuários. |
+| `app/core/` | Autenticação, segurança e utilitários transversais. |
+| `app/database/` | Engine, sessões, metadados e seed inicial. |
+
+As regras de negócio ficam no servidor para que não dependam das validações do frontend.
+
+## Perfis e propriedade dos livros
+
+Visitantes só consultam publicações disponíveis. Leitores são cadastrados publicamente e cada um gerencia os próprios favoritos. Escritores são criados pelo BackOffice e as publicações feitas por eles ficam vinculadas ao usuário autenticado. BackOffice pode criar uma publicação para um escritor ativo e editar qualquer livro.
+
+A autorização é checada na API em cada rota protegida. A propriedade é verificada no backend: um escritor só edita o livro cujo `IDUsuario` é o seu. A disponibilidade é diferente de propriedade: um escritor ainda pode listar as próprias obras indisponíveis, mas elas não aparecem no catálogo público nem podem ser favorited.
+
+## Modelo de dados e integridade
+
+`User` relaciona-se a muitos livros; cada `Book` tem um autor e muitas imagens; `Favorite` associa usuários e livros. Uma chave primária composta em favoritos impede duplicatas no banco, além da verificação na rota. Chaves estrangeiras asseguram que as referências apontem a entidades existentes. Para SQLite, a conexão ativa explicitamente as foreign keys.
+
+Os nomes das classes Python estão em inglês. Nomes de tabelas, colunas e payloads permanecem em português para corresponder ao modelo de dados do desafio e preservar o esquema existente.
+
+## Por que as imagens ficam fora do banco
+
+O banco persiste `Caminho` e `Ordem`, enquanto os bytes são escritos no diretório `UPLOAD_DIR`. A API publica esse diretório pela rota estática `/media`. Assim, o catálogo pode carregar imagens sem armazenar binários em colunas SQL, e um volume Docker pode persistir arquivos separadamente do PostgreSQL.
+
+O envio valida o conteúdo com Pillow, normaliza formatos suportados, cria nomes aleatórios e escreve os arquivos. O cadastro/edição aceita somente referências de arquivos existentes no armazenamento e com extensão permitida. Essa segunda validação evita associar ao livro uma URL externa ou um caminho local inexistente.
+
+O armazenamento local simplifica a execução, mas vincula a disponibilidade das imagens à persistência do disco/volume. Em múltiplas réplicas, todas precisam acessar o mesmo armazenamento. Arquivos substituídos ou não associados não são limpos automaticamente.
+
+## Persistência e ambientes
+
+O SQLite é o padrão para execução local e para testes isolados. A configuração Docker Compose executa PostgreSQL; `DATABASE_URL` permite selecionar o backend SQLAlchemy. Esse suporte facilita testar e executar a aplicação em mais de um banco, mas não significa que as semânticas de ambos sejam idênticas.
+
+`Base.metadata.create_all()` cria as tabelas durante o `lifespan` da aplicação. Como não há migrações versionadas, mudanças futuras de esquema devem ser planejadas antes de aplicar a versões existentes do banco.
+
+## Autenticação e sessão
+
+O login produz um JWT bearer assinado, e as senhas são armazenadas com bcrypt. Em cada requisição protegida, o backend carrega novamente o usuário do banco; portanto, estado ativo e perfil são consultados no servidor. A aplicação não mantém sessão web por cookie nem token de renovação. O tempo de validade do token é oito horas e o segredo deve ser configurado para cada ambiente.
+
+## Limitações conhecidas
+
+- O frontend ainda não está integrado aos endpoints de upload.
+- Favoritos de livros que eram disponíveis podem continuar aparecendo na lista pessoal após a publicação se tornar indisponível; a rota de favoritos não aplica filtro de disponibilidade na leitura.
+- Não há endpoint para excluir livros; a visibilidade é controlada por `Disponivel`.
+- Não há migrações de banco nem limpeza automática de imagens órfãs.
+- Armazenamento em disco local não é compartilhado automaticamente entre réplicas da API.
