@@ -127,49 +127,6 @@ O cadastro público cria usuários com perfil `LEITOR`; a criação de escritore
 
 As requisições JSON aceitam campos em `snake_case` e `PascalCase`; as respostas continuam em `snake_case`. No banco, tabelas e colunas seguem `PascalCase`, conforme o modelo do desafio. Não existe rota para promover um leitor existente a escritor; essa alteração exige uma nova operação administrativa ou atualização controlada no banco.
 
-## Exemplos de uso
-
-Autentique-se para obter um token:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"login":"admin","senha":"Admin123!"}'
-```
-
-Use o `access_token` retornado para chamar uma rota protegida:
-
-```bash
-curl http://127.0.0.1:8000/api/books/mine \
-  -H "Authorization: Bearer <access_token>"
-```
-
-Consulte o catálogo público sem autenticação:
-
-```bash
-curl "http://127.0.0.1:8000/api/books?nome=aventura&page=1&size=20"
-```
-
-O autocomplete aceita uma consulta não vazia e um limite entre 1 e 20 resultados:
-
-```bash
-curl "http://127.0.0.1:8000/api/books/autocomplete?q=aventura&limit=10"
-```
-
-Envie pelo menos três arquivos ao endpoint de upload usando o campo multipart `files`:
-
-```bash
-curl -X POST http://127.0.0.1:8000/api/books/images \
-  -H "Authorization: Bearer <access_token>" \
-  -F "files=@./capa-1.png" \
-  -F "files=@./capa-2.jpg" \
-  -F "files=@./capa-3.webp"
-```
-
-A resposta contém itens `caminho` e `ordem`. Envie essa lista no campo `imagens` ao criar ou atualizar um livro. As imagens ficam disponíveis publicamente em `http://127.0.0.1:8000/media/<arquivo-gerado>`. Como `caminho` começa com `/media/`, o frontend deve combiná-lo com a origem/base URL da API ao montar o endereço usado no elemento de imagem.
-
-Ao criar ou atualizar um livro, a API valida que cada caminho aponta para um arquivo existente no armazenamento e usa uma extensão suportada (JPEG, PNG ou WEBP). Caminhos externos, arquivos inexistentes e extensões não permitidas são rejeitados com `422`; por isso, use os caminhos retornados pelo endpoint de upload.
-
 ## Testes
 
 Execute os comandos abaixo no diretório `backend/`. Se ainda não tiver um arquivo `.env`, crie-o a partir do exemplo:
