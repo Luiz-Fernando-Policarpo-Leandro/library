@@ -106,11 +106,11 @@ O serviço de armazenamento e validação está em [`app/services/image_storage.
 
 A autenticação e as funções de segurança estão em [`app/core/security.py`](./app/core/security.py):
 
-- As senhas são armazenadas com hash bcrypt.
+- As senhas são preparadas com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificadas em Base64 e armazenadas com bcrypt e custo 12.
 - O login retorna um JWT assinado com HS256, válido por oito horas.
 - Em cada chamada protegida, o backend valida o token e carrega o usuário atual do banco; usuários inativos ou inexistentes não são autorizados.
 - As rotas verificam o perfil e, para escritores, a autoria da publicação.
-- A chave JWT é configurada por `SECRET_KEY`; o valor de desenvolvimento deve ser substituído em qualquer ambiente de produção.
+- `SECRET_KEY` assina os JWTs e `PASSWORD_PEPPER` protege o processamento das senhas; ambas são obrigatórias e devem ser substituídas em produção.
 
 ## 7. Inicialização e seed
 

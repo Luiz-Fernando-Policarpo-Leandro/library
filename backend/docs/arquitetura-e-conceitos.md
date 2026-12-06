@@ -45,7 +45,9 @@ O SQLite é o padrão para execução local e para testes isolados. A configura�
 
 ## Autenticação e sessão
 
-O login produz um JWT bearer assinado, e as senhas são armazenadas com bcrypt. Em cada requisição protegida, o backend carrega novamente o usuário do banco; portanto, estado ativo e perfil são consultados no servidor. A aplicação não mantém sessão web por cookie nem token de renovação. O tempo de validade do token é oito horas e o segredo deve ser configurado para cada ambiente.
+O login produz um JWT bearer assinado com HS256 e validade de oito horas. A senha é preparada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt com custo 12. `SECRET_KEY` assina e valida os tokens JWT.
+
+Em cada requisição protegida, o backend valida o token e carrega novamente o usuário do banco; portanto, estado ativo e perfil são consultados no servidor e alterações de perfil ou desativação têm efeito imediato. A aplicação não mantém sessão web por cookie nem token de renovação.
 
 ## Limitações conhecidas
 

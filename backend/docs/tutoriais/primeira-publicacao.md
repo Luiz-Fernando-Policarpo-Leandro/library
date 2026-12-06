@@ -48,6 +48,8 @@ Execute `POST /api/backoffice/escritores`:
 
 Guarde o login e a senha: serão usados para autenticar o escritor.
 
+Não existe neste momento uma rota para transformar um leitor existente em escritor. Para promover uma conta, é necessário implementar uma operação administrativa ou executar uma atualização controlada no banco. Os campos aceitos no cadastro são `nome`, `email`, `login` e `senha`; os nomes antigos com maiúscula continuam aceitos temporariamente por compatibilidade.
+
 ## 4. Autentique o escritor
 
 Execute `POST /api/auth/login` com o login e a senha criados. Copie o novo `access_token` e atualize o valor em **Authorize** para usar o token do escritor.

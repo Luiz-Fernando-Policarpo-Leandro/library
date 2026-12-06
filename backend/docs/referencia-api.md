@@ -41,7 +41,11 @@ Não há rota de exclusão de livros; publicação e disponibilidade são gerenc
 }
 ```
 
-O endpoint público cria somente leitores. Login e e-mail são únicos. `POST /api/auth/login` recebe `login` e `senha`; a resposta inclui `access_token` e `token_type: "bearer"`. O token tem validade de oito horas.
+O endpoint público cria somente leitores. Login e e-mail são únicos. Os nomes `Nome`, `Email`, `Login` e `Senha` ainda são aceitos como aliases temporários, mas os novos consumidores devem usar `nome`, `email`, `login` e `senha`.
+
+`POST /api/auth/login` recebe `login` e `senha`; a resposta inclui `access_token` e `token_type: "bearer"`. O token JWT usa HS256, contém a identificação do usuário e expira em oito horas. As rotas protegidas verificam o token e recarregam o usuário do banco, rejeitando contas inexistentes ou inativas.
+
+A senha é processada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt usando custo 12. `SECRET_KEY` assina os tokens JWT; ambas as variáveis são obrigatórias e devem ser privadas e estáveis em cada ambiente.
 
 ## Livros
 
@@ -127,6 +131,7 @@ Os arquivos normalizados são gravados em `UPLOAD_DIR` e servidos por `/media/<a
 | `DATABASE_URL` | URL SQLAlchemy. Obrigatória para iniciar a aplicação. | `sqlite:///./database/app.db` |
 | `UPLOAD_DIR` | Diretório dos arquivos de imagem. | `./uploads` |
 | `SECRET_KEY` | Chave de assinatura JWT. Use valor privado fora do desenvolvimento local. | `troque-esta-chave-em-producao` no `.env.example` |
+| `PASSWORD_PEPPER` | Pepper secreto aplicado às senhas antes do bcrypt. | `sua_chave_aleatoria_aqui` no `.env.example` |
 | `BACKOFFICE_LOGIN` | Login do seed. | `admin` |
 | `BACKOFFICE_EMAIL` | E-mail do seed. | `admin@livros.local` |
 | `BACKOFFICE_PASSWORD` | Senha do seed. | `Admin123!` |

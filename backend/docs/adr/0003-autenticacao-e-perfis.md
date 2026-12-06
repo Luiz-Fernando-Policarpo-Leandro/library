@@ -9,7 +9,8 @@ A API separa permissões entre visitantes, leitores, escritores e BackOffice. Re
 
 ## Decisão
 
-- Autenticar usuários com login e senha; armazenar senhas usando bcrypt.
+- Autenticar usuários com login e senha.
+- Preparar a senha com HMAC-SHA384 e um pepper obrigatório, codificar o resultado em Base64 e armazenar o hash com bcrypt e custo 12.
 - Retornar tokens JWT bearer assinados com HS256, com validade de oito horas.
 - Nas requisições protegidas, validar o token e carregar o usuário do banco.
 - Aplicar autorização por perfil e propriedade nas rotas; escritores só alteram publicações próprias.
@@ -26,5 +27,5 @@ A API separa permissões entre visitantes, leitores, escritores e BackOffice. Re
 - Clientes podem enviar o token bearer às rotas sem manter uma sessão web no servidor.
 - O usuário é consultado no banco em cada chamada protegida, permitindo rejeitar contas inativas e aplicar o perfil atual.
 - Tokens expiram em oito horas e não há fluxo de renovação implementado.
-- `SECRET_KEY` deve ser única e privada por ambiente; os valores do `.env.example` e do Compose são somente para desenvolvimento.
+- `SECRET_KEY` e `PASSWORD_PEPPER` são obrigatórias, privadas e estáveis por ambiente; os valores do `.env.example` e do Compose são somente para desenvolvimento.
 - O seed evita depender de criação manual da conta administrativa, mas suas credenciais padrão devem ser substituídas fora do desenvolvimento local.

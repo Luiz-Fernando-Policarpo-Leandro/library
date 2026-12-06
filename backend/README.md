@@ -13,7 +13,7 @@ A documentação detalhada segue o modelo Diátaxis: [tutorial](./docs/tutoriais
 - **SQLAlchemy** para persistência e consultas ao banco
 - **Pillow** para validar, normalizar e salvar imagens enviadas
 - **SQLite** como banco padrão e **PostgreSQL** no Docker Compose
-- **JWT** para autenticação e **bcrypt** para hash de senhas
+- **JWT** para autenticação, **bcrypt** para hash de senhas e **pepper** via HMAC-SHA384
 - **pytest** e **httpx** para testes
 
 ## O que está implementado
@@ -83,11 +83,12 @@ O arquivo `.env.example` contém valores de desenvolvimento. Copie-o para `.env`
 | `DATABASE_URL`        | URL de conexão local                   | `sqlite:///./database/app.db`   |
 | `UPLOAD_DIR`          | Diretório para os arquivos de imagem    | `./uploads`                     |
 | `SECRET_KEY`          | Chave de assinatura dos tokens JWT     | `troque-esta-chave-em-producao` |
+| `PASSWORD_PEPPER`     | Pepper secreto usado antes do bcrypt   | `sua_chave_aleatoria_aqui`      |
 | `BACKOFFICE_LOGIN`    | Login do usuário inicial do BackOffice | `admin`                         |
 | `BACKOFFICE_EMAIL`    | E-mail do usuário inicial              | `admin@livros.local`            |
 | `BACKOFFICE_PASSWORD` | Senha do usuário inicial               | `Admin123!`                     |
 
-O código de seed usa os valores padrão indicados se as variáveis do BackOffice não forem definidas. `DATABASE_URL` é obrigatória para iniciar a aplicação. O Docker Compose configura a URL do PostgreSQL automaticamente; localmente, use o valor SQLite do exemplo. Se `SECRET_KEY` não for configurada, o código usa `change-this-secret-in-production` como fallback. Altere essas credenciais e configure uma chave secreta própria fora de ambientes locais; não use os valores de exemplo em produção.
+O código de seed usa os valores padrão indicados se as variáveis do BackOffice não forem definidas. `DATABASE_URL`, `SECRET_KEY` e `PASSWORD_PEPPER` são obrigatórias para iniciar a aplicação. O Docker Compose configura a URL do PostgreSQL automaticamente; localmente, use os valores SQLite e de desenvolvimento do exemplo. Altere todas essas credenciais e configure uma chave secreta própria fora de ambientes locais; não use os valores de exemplo em produção.
 
 Credenciais locais padrão:
 
@@ -116,6 +117,8 @@ As rotas da API começam com `/api`. Endpoints protegidos exigem o cabeçalho `A
 | `DELETE` | `/api/favorites/{book_id}`        | Leitor              | Remove um livro dos favoritos                                     |
 
 O cadastro público cria usuários com perfil `LEITOR`; a criação de escritores é restrita ao BackOffice. O BackOffice também pode publicar livros para um escritor ativo, informando `IDUsuario` no corpo da requisição. Escritores publicam para si mesmos.
+
+Os campos de cadastro padronizados são `nome`, `email`, `login` e `senha`. Por compatibilidade temporária, a API também aceita `Nome`, `Email`, `Login` e `Senha`. Não existe rota para promover um leitor existente a escritor; essa alteração exige uma nova operação administrativa ou atualização controlada no banco.
 
 ## Exemplos de uso
 
@@ -165,7 +168,7 @@ Ao criar ou atualizar um livro, a API valida que cada caminho aponta para um arq
 Execute os testes automatizados no diretório `backend/`:
 
 ```bash
-uv run pytest
+SECRET_KEY=sua-chave-de-teste PASSWORD_PEPPER=seu-pepper-de-teste uv run python -m pytest -q
 ```
 
 Por padrão, os testes usam um banco SQLite temporário e não alteram o banco de desenvolvimento. Para rodar a suíte em outro banco, defina `TEST_DATABASE_URL`, por exemplo:
