@@ -7,7 +7,8 @@ Referência técnica dos endpoints, payloads, parâmetros, limites e configuraç
 - Prefixo das rotas: `/api`.
 - Documentação OpenAPI: `/openapi.json`; interfaces Swagger e ReDoc: `/docs` e `/redoc`.
 - Rotas protegidas recebem `Authorization: Bearer <token>`.
-- Campos e valores do domínio na API usam a convenção do projeto em português.
+- Requisições JSON aceitam `snake_case` e `PascalCase`; respostas usam `snake_case`.
+- Tabelas e colunas do banco usam os nomes singulares em `PascalCase` definidos nos arquivos SQL de `database/migrations/`.
 
 ## Rotas
 
@@ -19,7 +20,7 @@ Referência técnica dos endpoints, payloads, parâmetros, limites e configuraç
 | `GET` | `/api/books` | Público | Lista livros disponíveis. |
 | `GET` | `/api/books/autocomplete` | Público | Sugere livros disponíveis por título ou autor. |
 | `GET` | `/api/books/mine` | Escritor/BackOffice | Escritor vê as próprias obras; BackOffice vê todas. |
-| `POST` | `/api/books/images` | Escritor/BackOffice | Upload de imagens, retorna `Caminho` e `Ordem`. |
+| `POST` | `/api/books/images` | Escritor/BackOffice | Upload de imagens, retorna `caminho` e `ordem`. |
 | `POST` | `/api/books` | Escritor/BackOffice | Cria um livro. |
 | `PATCH` | `/api/books/{book_id}` | Escritor/BackOffice | Atualiza os campos enviados. |
 | `GET` | `/api/favorites` | Leitor | Lista os favoritos do leitor autenticado. |
@@ -41,7 +42,7 @@ Não há rota de exclusão de livros; publicação e disponibilidade são gerenc
 }
 ```
 
-O endpoint público cria somente leitores. Login e e-mail são únicos. Os nomes `Nome`, `Email`, `Login` e `Senha` ainda são aceitos como aliases temporários, mas os novos consumidores devem usar `nome`, `email`, `login` e `senha`.
+O endpoint público cria somente leitores. Login e e-mail são únicos. Os exemplos usam `snake_case`, mas as variantes `PascalCase` também são aceitas.
 
 `POST /api/auth/login` recebe `login` e `senha`; a resposta inclui `access_token` e `token_type: "bearer"`. O token JWT usa HS256, contém a identificação do usuário e expira em oito horas. As rotas protegidas verificam o token e recarregam o usuário do banco, rejeitando contas inexistentes ou inativas.
 
@@ -51,17 +52,17 @@ A senha é processada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Ba
 
 ### Criar
 
-`POST /api/books` recebe `Nome` (1–200 caracteres), `Descricao` (não vazia), `Imagens` (mínimo três) e `Disponivel` (opcional, padrão `true`). Cada item de `Imagens` tem `Caminho` e `Ordem` (inteiro maior ou igual a 1). O BackOffice também envia `IDUsuario` do escritor ativo; o escritor autenticado publica para si mesmo.
+`POST /api/books` recebe `nome`/`Nome` (1–150 caracteres), `descricao`/`Descricao` (não vazia), `imagens`/`Imagens` (mínimo três) e `disponivel`/`Disponivel` (opcional, padrão `true`). Cada item tem `caminho`/`Caminho` e `ordem`/`Ordem` (inteiro maior ou igual a 1). O BackOffice também envia `id_usuario`/`IDUsuario` do escritor ativo; o escritor autenticado publica para si mesmo.
 
 Os caminhos de imagem precisam apontar para arquivos existentes no armazenamento do backend e usar extensão JPEG, PNG ou WebP. Use as referências retornadas por `POST /api/books/images`.
 
 ### Atualizar
 
-`PATCH /api/books/{book_id}` aceita qualquer combinação de `Nome`, `Descricao`, `Disponivel` e `Imagens`. Campos omitidos não são alterados; se `Imagens` for enviada, a lista é substituída e deve conter ao menos três referências válidas. Escritores só podem editar os próprios livros.
+`PATCH /api/books/{book_id}` aceita qualquer combinação dos campos de livro em `snake_case` ou `PascalCase`. Campos omitidos não são alterados; se a lista de imagens for enviada, ela é substituída e deve conter ao menos três referências válidas. Escritores só podem editar os próprios livros.
 
 ### Resposta do livro
 
-`BookResponse` contém `IDLivro`, `Nome`, `Descricao`, `Disponivel`, `Autor` (`IDUsuario`, `Nome`), `Imagens` (`IDImagemLivro`, `Caminho`, `Ordem`), `CriadoEm` e `AtualizadoEm`.
+`BookResponse` contém `id_livro`, `nome`, `descricao`, `disponivel`, `autor` (`id_usuario`, `nome`), `imagens` (`id_imagem_livro`, `caminho`, `ordem`), `criado_em` e `atualizado_em`.
 
 ## Catálogo e autocomplete
 
@@ -76,7 +77,7 @@ Os caminhos de imagem precisam apontar para arquivos existentes no armazenamento
 
 A resposta tem `items`, `total`, `page` e `size`. A listagem inclui somente livros disponíveis e é ordenada por nome e identificador.
 
-`GET /api/books/autocomplete` requer `q` com pelo menos um caractere e aceita `limit` entre 1 e 20 (padrão `10`). A busca considera nome do livro ou do autor e retorna `IDLivro`, `Nome` e `Autor`.
+`GET /api/books/autocomplete` requer `q` com pelo menos um caractere e aceita `limit` entre 1 e 20 (padrão `10`). A busca considera nome do livro ou do autor e retorna `id_livro`, `nome` e `autor`.
 
 ## Upload e formatos de imagem
 
@@ -91,7 +92,7 @@ A resposta tem `items`, `total`, `page` e `size`. A listagem inclui somente livr
 | Quantidade por requisição de upload | 3 a 10 |
 | Quantidade mínima associada a um livro | 3 |
 
-Os arquivos normalizados são gravados em `UPLOAD_DIR` e servidos por `/media/<arquivo>`. O banco guarda somente o caminho e a ordem.
+Os arquivos normalizados são gravados em `UPLOAD_DIR` e servidos por `/media/<arquivo>`. O banco guarda somente `caminho` e `ordem`.
 
 ## Favoritos
 
@@ -128,24 +129,24 @@ Os arquivos normalizados são gravados em `UPLOAD_DIR` e servidos por `/media/<a
 
 | Variável | Finalidade | Valor local de exemplo |
 | --- | --- | --- |
-| `DATABASE_URL` | URL SQLAlchemy. Obrigatória para iniciar a aplicação. | `sqlite:///./database/app.db` |
+| `DATABASE_URL` | URL PostgreSQL SQLAlchemy. Obrigatória para iniciar a aplicação. | `...@localhost:5431/library` |
 | `UPLOAD_DIR` | Diretório dos arquivos de imagem. | `./uploads` |
 | `SECRET_KEY` | Chave de assinatura JWT. Use valor privado fora do desenvolvimento local. | `troque-esta-chave-em-producao` no `.env.example` |
 | `PASSWORD_PEPPER` | Pepper secreto aplicado às senhas antes do bcrypt. | `sua_chave_aleatoria_aqui` no `.env.example` |
 | `BACKOFFICE_LOGIN` | Login do seed. | `admin` |
 | `BACKOFFICE_EMAIL` | E-mail do seed. | `admin@livros.local` |
 | `BACKOFFICE_PASSWORD` | Senha do seed. | `Admin123!` |
-| `TEST_DATABASE_URL` | Banco exclusivo para testes, se diferente do padrão temporário. | — |
+| `TEST_DATABASE_URL` | Banco PostgreSQL exclusivo `library_test`; obrigatório ao executar testes. | `...@localhost:5431/library_test` |
 
-O `.env.example` e o Docker Compose contêm valores de desenvolvimento. Não os use em produção. O SQLite local usa arquivo relativo ao diretório de execução; o Compose configura PostgreSQL e `UPLOAD_DIR=/app/uploads`.
+O `.env.example` e o Docker Compose contêm valores de desenvolvimento. Não os use em produção. O SQLite não é suportado; o Compose configura PostgreSQL e `UPLOAD_DIR=/app/uploads`.
 
 ## Modelo de dados
 
 | Tabela / modelo | Campos principais e relações |
 | --- | --- |
-| `usuarios` / `User` | Identidade, e-mail, login, `SenhaHash`, `Perfil`, `Ativo`, criação. |
-| `livros` / `Book` | Nome, descrição, disponibilidade, `IDUsuario` autor, datas. |
-| `imagens_livro` / `BookImage` | `IDLivro`, `Caminho`, `Ordem`. |
-| `favoritos` / `Favorite` | Associação e data; chave primária composta `IDUsuario`, `IDLivro`. |
+| `Usuario` / `User` | `IDUsuario`, `Nome`, `Email`, `Login`, `SenhaHash`, `Perfil`, `Ativo`, `CriadoEm`. |
+| `Livro` / `Book` | `IDLivro`, `Nome`, `Descricao`, `Disponivel`, `IDUsuario`, `CriadoEm`, `AtualizadoEm`. |
+| `ImagemLivro` / `BookImage` | `IDImagemLivro`, `IDLivro`, `Caminho`, `Ordem`. |
+| `Favorito` / `Favorite` | `IDUsuario`, `IDLivro`, `CriadoEm`; chave primária composta `IDUsuario`, `IDLivro`. |
 
-O esquema é inicializado por `Base.metadata.create_all()`; não há migrações versionadas.
+Em bancos vazios, o startup aplica os arquivos SQL versionados de `database/migrations/`. Em bancos preexistentes, a aplicação registra um baseline e migra o esquema legado uma vez, preservando os registros. Faça backup antes de atualizar um banco existente.

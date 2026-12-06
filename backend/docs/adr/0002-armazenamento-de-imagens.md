@@ -11,7 +11,7 @@ Livros precisam de pelo menos três imagens. A API deve validar os arquivos, tor
 
 - Receber arquivos pela rota protegida `POST /api/books/images`.
 - Validar e normalizar JPEG, PNG e WebP com Pillow; salvar os arquivos sob nomes gerados pelo servidor no diretório `UPLOAD_DIR`.
-- Persistir no banco apenas `Caminho` e `Ordem`, e servir arquivos pelo endpoint estático `/media`.
+- Persistir no banco apenas `caminho` e `ordem`, e servir arquivos pelo endpoint estático `/media`.
 - Validar na criação e edição do livro que cada caminho corresponda a arquivo existente no armazenamento e extensão permitida.
 - No Compose, persistir `UPLOAD_DIR` no volume `book_images_data`.
 

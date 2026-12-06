@@ -21,17 +21,17 @@ As regras de negócio ficam no servidor para que não dependam das validações 
 
 Visitantes só consultam publicações disponíveis. Leitores são cadastrados publicamente e cada um gerencia os próprios favoritos. Escritores são criados pelo BackOffice e as publicações feitas por eles ficam vinculadas ao usuário autenticado. BackOffice pode criar uma publicação para um escritor ativo e editar qualquer livro.
 
-A autorização é checada na API em cada rota protegida. A propriedade é verificada no backend: um escritor só edita o livro cujo `IDUsuario` é o seu. A disponibilidade é diferente de propriedade: um escritor ainda pode listar as próprias obras indisponíveis, mas elas não aparecem no catálogo público nem podem ser favorited.
+A autorização é checada na API em cada rota protegida. A propriedade é verificada no backend: um escritor só edita o livro cujo `id_usuario` é o seu. A disponibilidade é diferente de propriedade: um escritor ainda pode listar as próprias obras indisponíveis, mas elas não aparecem no catálogo público nem podem ser favorited.
 
 ## Modelo de dados e integridade
 
-`User` relaciona-se a muitos livros; cada `Book` tem um autor e muitas imagens; `Favorite` associa usuários e livros. Uma chave primária composta em favoritos impede duplicatas no banco, além da verificação na rota. Chaves estrangeiras asseguram que as referências apontem a entidades existentes. Para SQLite, a conexão ativa explicitamente as foreign keys.
+`User` relaciona-se a muitos livros; cada `Book` tem um autor e muitas imagens; `Favorite` associa usuários e livros. Uma chave primária composta em favoritos impede duplicatas no banco, além da verificação na rota. Chaves estrangeiras asseguram que as referências apontem a entidades existentes.
 
-Os nomes das classes Python estão em inglês. Nomes de tabelas, colunas e payloads permanecem em português para corresponder ao modelo de dados do desafio e preservar o esquema existente.
+Os nomes das classes Python e atributos ORM estão em inglês e `snake_case`, respectivamente. Tabelas e colunas SQL seguem `PascalCase` conforme o modelo do desafio. A API aceita campos de requisição em `PascalCase` ou `snake_case` e responde em `snake_case`.
 
 ## Por que as imagens ficam fora do banco
 
-O banco persiste `Caminho` e `Ordem`, enquanto os bytes são escritos no diretório `UPLOAD_DIR`. A API publica esse diretório pela rota estática `/media`. Assim, o catálogo pode carregar imagens sem armazenar binários em colunas SQL, e um volume Docker pode persistir arquivos separadamente do PostgreSQL.
+O banco persiste `caminho` e `ordem`, enquanto os bytes são escritos no diretório `UPLOAD_DIR`. A API publica esse diretório pela rota estática `/media`. Assim, o catálogo pode carregar imagens sem armazenar binários em colunas SQL, e um volume Docker pode persistir arquivos separadamente do PostgreSQL.
 
 O envio valida o conteúdo com Pillow, normaliza formatos suportados, cria nomes aleatórios e escreve os arquivos. O cadastro/edição aceita somente referências de arquivos existentes no armazenamento e com extensão permitida. Essa segunda validação evita associar ao livro uma URL externa ou um caminho local inexistente.
 
@@ -39,9 +39,9 @@ O armazenamento local simplifica a execução, mas vincula a disponibilidade das
 
 ## Persistência e ambientes
 
-O SQLite é o padrão para execução local e para testes isolados. A configuração Docker Compose executa PostgreSQL; `DATABASE_URL` permite selecionar o backend SQLAlchemy. Esse suporte facilita testar e executar a aplicação em mais de um banco, mas não significa que as semânticas de ambos sejam idênticas.
+PostgreSQL é o único banco suportado. `DATABASE_URL` conecta a aplicação ao banco de produção/desenvolvimento `library`; `TEST_DATABASE_URL` aponta para o banco isolado `library_test`. A configuração de testes recusa qualquer outro banco para evitar que uma execução de testes apague dados de produção.
 
-`Base.metadata.create_all()` cria as tabelas durante o `lifespan` da aplicação. Como não há migrações versionadas, mudanças futuras de esquema devem ser planejadas antes de aplicar a versões existentes do banco.
+Durante o `lifespan`, a aplicação aplica os arquivos SQL de `database/migrations/` em bancos vazios e registra cada versão em `schema_migrations`. Em bancos existentes sem histórico, registra o esquema inicial como baseline para não recriar tabelas; migra o esquema legado e cria tabelas ausentes uma vez, marcando a compatibilidade concluída. Nos startups seguintes, essa conversão não é repetida.
 
 ## Autenticação e sessão
 
@@ -53,6 +53,6 @@ Em cada requisição protegida, o backend valida o token e carrega novamente o u
 
 - O frontend ainda não está integrado aos endpoints de upload.
 - Favoritos de livros que eram disponíveis podem continuar aparecendo na lista pessoal após a publicação se tornar indisponível; a rota de favoritos não aplica filtro de disponibilidade na leitura.
-- Não há endpoint para excluir livros; a visibilidade é controlada por `Disponivel`.
-- Não há migrações de banco nem limpeza automática de imagens órfãs.
+- Não há endpoint para excluir livros; a visibilidade é controlada por `disponivel`.
+- `schema.py` cobre a transição de esquemas legados; alterações futuras devem ser adicionadas como novas migrations SQL versionadas. Não há limpeza automática de imagens órfãs.
 - Armazenamento em disco local não é compartilhado automaticamente entre réplicas da API.

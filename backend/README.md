@@ -12,7 +12,7 @@ A documentação detalhada segue o modelo Diátaxis: [tutorial](./docs/tutoriais
 - **FastAPI** para criação da API REST e geração da documentação OpenAPI
 - **SQLAlchemy** para persistência e consultas ao banco
 - **Pillow** para validar, normalizar e salvar imagens enviadas
-- **SQLite** como banco padrão e **PostgreSQL** no Docker Compose
+- **PostgreSQL** para execução da API e testes
 - **JWT** para autenticação, **bcrypt** para hash de senhas e **pepper** via HMAC-SHA384
 - **pytest** e **httpx** para testes
 
@@ -41,7 +41,7 @@ backend/
 │   ├── schemas/    # validação de entrada e saída
 │   └── services/   # lógica compartilhada entre rotas
 ├── tests/          # testes automatizados
-├── database/       # arquivo SQLite padrão
+├── database/       # migrações e inicialização do PostgreSQL
 ├── .env.example    # exemplo de variáveis de ambiente
 └── pyproject.toml  # dependências e configuração do projeto
 ```
@@ -64,7 +64,13 @@ O servidor inicia por padrão em `http://127.0.0.1:8000`. A API não possui uma 
 - ReDoc: <http://127.0.0.1:8000/redoc>
 - Especificação OpenAPI: <http://127.0.0.1:8000/openapi.json>
 
-Na inicialização, as tabelas são criadas automaticamente e o BackOffice inicial é incluído se o login configurado ainda não existir. A execução local usa o banco SQLite `backend/database/app.db` (caminho relativo ao diretório de execução, `backend/`). Para usar outro banco local, defina `DATABASE_URL`.
+Na inicialização, as tabelas são criadas automaticamente e o BackOffice inicial é incluído se o login configurado ainda não existir. Embora o desafio exija SQLite e ofereça PostgreSQL como diferencial opcional, este projeto escolhe PostgreSQL; `library` é reservado para a API e `library_test` para testes.
+
+Para iniciar o PostgreSQL localmente antes de rodar a API:
+
+```bash
+docker compose up -d db
+```
 
 ### Executar com Docker Compose e PostgreSQL
 
@@ -72,7 +78,7 @@ Na inicialização, as tabelas são criadas automaticamente e o BackOffice inici
 docker compose up --build
 ```
 
-O Compose inicia o PostgreSQL e a API; a API fica disponível em `http://127.0.0.1:8000`. O volume `book_images_data` mantém os arquivos enviados quando os containers são recriados. Para parar os serviços sem apagar os dados, execute `docker compose down`. Evite `docker compose down -v` se quiser preservar o banco e as imagens.
+O Compose inicia o PostgreSQL e a API; a API fica disponível em `http://127.0.0.1:8000`. Em um volume PostgreSQL novo, o banco `library_test` é criado pelo script de inicialização. Para um volume existente, crie-o uma vez com `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" library_test'`. O volume `book_images_data` mantém os arquivos enviados quando os containers são recriados. Para parar os serviços sem apagar os dados, execute `docker compose down`. Evite `docker compose down -v` se quiser preservar o banco e as imagens.
 
 ### Variáveis de ambiente
 
@@ -80,7 +86,8 @@ O arquivo `.env.example` contém valores de desenvolvimento. Copie-o para `.env`
 
 | Variável              | Uso                                    | Valor padrão                    |
 | --------------------- | -------------------------------------- | ------------------------------- |
-| `DATABASE_URL`        | URL de conexão local                   | `sqlite:///./database/app.db`   |
+| `DATABASE_URL`        | URL do banco da aplicação (produção)    | `...@localhost:5431/library`    |
+| `TEST_DATABASE_URL`   | URL exclusiva dos testes                | `...@localhost:5431/library_test` |
 | `UPLOAD_DIR`          | Diretório para os arquivos de imagem    | `./uploads`                     |
 | `SECRET_KEY`          | Chave de assinatura dos tokens JWT     | `troque-esta-chave-em-producao` |
 | `PASSWORD_PEPPER`     | Pepper secreto usado antes do bcrypt   | `sua_chave_aleatoria_aqui`      |
@@ -88,7 +95,7 @@ O arquivo `.env.example` contém valores de desenvolvimento. Copie-o para `.env`
 | `BACKOFFICE_EMAIL`    | E-mail do usuário inicial              | `admin@livros.local`            |
 | `BACKOFFICE_PASSWORD` | Senha do usuário inicial               | `Admin123!`                     |
 
-O código de seed usa os valores padrão indicados se as variáveis do BackOffice não forem definidas. `DATABASE_URL`, `SECRET_KEY` e `PASSWORD_PEPPER` são obrigatórias para iniciar a aplicação. O Docker Compose configura a URL do PostgreSQL automaticamente; localmente, use os valores SQLite e de desenvolvimento do exemplo. Altere todas essas credenciais e configure uma chave secreta própria fora de ambientes locais; não use os valores de exemplo em produção.
+O código de seed usa os valores padrão indicados se as variáveis do BackOffice não forem definidas. `DATABASE_URL`, `SECRET_KEY` e `PASSWORD_PEPPER` são obrigatórias para iniciar a aplicação. `DATABASE_URL` deve apontar para PostgreSQL. O Docker Compose configura a URL do banco `library`; localmente, use os valores PostgreSQL de desenvolvimento do exemplo. Altere todas essas credenciais e configure uma chave secreta própria fora de ambientes locais; não use os valores de exemplo em produção.
 
 Credenciais locais padrão:
 
@@ -108,7 +115,7 @@ As rotas da API começam com `/api`. Endpoints protegidos exigem o cabeçalho `A
 | `GET`    | `/api/books`                      | Público             | Lista livros disponíveis; aceita `nome`, `autor`, `page` e `size` |
 | `GET`    | `/api/books/autocomplete?q=termo` | Público             | Sugere livros disponíveis por nome ou autor                       |
 | `GET`    | `/api/books/mine`                 | Escritor/BackOffice | Lista publicações próprias; o BackOffice pode consultar todas     |
-| `POST`   | `/api/books/images`               | Escritor/BackOffice | Envia de 3 a 10 arquivos de imagem e retorna `Caminho` e `Ordem`  |
+| `POST`   | `/api/books/images`               | Escritor/BackOffice | Envia de 3 a 10 arquivos e retorna `caminho` e `ordem`            |
 | `POST`   | `/api/books`                      | Escritor/BackOffice | Publica um livro com no mínimo três imagens                       |
 | `PATCH`  | `/api/books/{book_id}`            | Escritor/BackOffice | Edita um livro; escritores só podem editar os próprios            |
 | `POST`   | `/api/backoffice/escritores`      | BackOffice          | Cadastra um escritor                                              |
@@ -116,9 +123,9 @@ As rotas da API começam com `/api`. Endpoints protegidos exigem o cabeçalho `A
 | `PUT`    | `/api/favorites/{book_id}`        | Leitor              | Adiciona um livro disponível aos favoritos                        |
 | `DELETE` | `/api/favorites/{book_id}`        | Leitor              | Remove um livro dos favoritos                                     |
 
-O cadastro público cria usuários com perfil `LEITOR`; a criação de escritores é restrita ao BackOffice. O BackOffice também pode publicar livros para um escritor ativo, informando `IDUsuario` no corpo da requisição. Escritores publicam para si mesmos.
+O cadastro público cria usuários com perfil `LEITOR`; a criação de escritores é restrita ao BackOffice. O BackOffice também pode publicar livros para um escritor ativo, informando `id_usuario` ou `IDUsuario` no corpo da requisição. Escritores publicam para si mesmos.
 
-Os campos de cadastro padronizados são `nome`, `email`, `login` e `senha`. Por compatibilidade temporária, a API também aceita `Nome`, `Email`, `Login` e `Senha`. Não existe rota para promover um leitor existente a escritor; essa alteração exige uma nova operação administrativa ou atualização controlada no banco.
+As requisições JSON aceitam campos em `snake_case` e `PascalCase`; as respostas continuam em `snake_case`. No banco, tabelas e colunas seguem `PascalCase`, conforme o modelo do desafio. Não existe rota para promover um leitor existente a escritor; essa alteração exige uma nova operação administrativa ou atualização controlada no banco.
 
 ## Exemplos de uso
 
@@ -159,33 +166,40 @@ curl -X POST http://127.0.0.1:8000/api/books/images \
   -F "files=@./capa-3.webp"
 ```
 
-A resposta contém itens `Caminho` e `Ordem`. Envie essa lista no campo `Imagens` ao criar ou atualizar um livro. As imagens ficam disponíveis publicamente em `http://127.0.0.1:8000/media/<arquivo-gerado>`. Como `Caminho` começa com `/media/`, o frontend deve combiná-lo com a origem/base URL da API ao montar o endereço usado no elemento de imagem.
+A resposta contém itens `caminho` e `ordem`. Envie essa lista no campo `imagens` ao criar ou atualizar um livro. As imagens ficam disponíveis publicamente em `http://127.0.0.1:8000/media/<arquivo-gerado>`. Como `caminho` começa com `/media/`, o frontend deve combiná-lo com a origem/base URL da API ao montar o endereço usado no elemento de imagem.
 
 Ao criar ou atualizar um livro, a API valida que cada caminho aponta para um arquivo existente no armazenamento e usa uma extensão suportada (JPEG, PNG ou WEBP). Caminhos externos, arquivos inexistentes e extensões não permitidas são rejeitados com `422`; por isso, use os caminhos retornados pelo endpoint de upload.
 
 ## Testes
 
-Execute os testes automatizados no diretório `backend/`:
+Execute os comandos abaixo no diretório `backend/`. Se ainda não tiver um arquivo `.env`, crie-o a partir do exemplo:
 
 ```bash
-SECRET_KEY=sua-chave-de-teste PASSWORD_PEPPER=seu-pepper-de-teste uv run python -m pytest -q
+cp .env.example .env
+uv sync
+docker compose up -d db
+uv run --env-file .env python -m pytest -q
 ```
 
-Por padrão, os testes usam um banco SQLite temporário e não alteram o banco de desenvolvimento. Para rodar a suíte em outro banco, defina `TEST_DATABASE_URL`, por exemplo:
+O PostgreSQL precisa estar disponível e `TEST_DATABASE_URL` deve apontar exatamente para `library_test`, como no `.env.example`. Em um volume Docker novo, o banco de teste é criado automaticamente. Se o volume já existia e o banco ainda não foi criado, execute uma vez:
 
 ```bash
-TEST_DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/library_test uv run pytest
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" library_test'
 ```
 
-O banco informado em `TEST_DATABASE_URL` é apagado e recriado durante os testes; use somente uma base dedicada a testes.
+O `conftest` recusa SQLite e qualquer banco que não se chame `library_test`. A suíte apaga e recria as tabelas desse banco; nunca aponte `TEST_DATABASE_URL` para `library` ou para dados que queira preservar. Para rodar um teste específico, informe o caminho e o nome do teste:
+
+```bash
+uv run --env-file .env python -m pytest tests/test_users.py::test_app_lifespan_creates_tables_and_seeds_admin -q
+```
 
 ## Decisões e limites atuais
 
 - O backend é uma API REST; a documentação Swagger/ReDoc é a interface disponível para explorar seus recursos. A rota raiz `/` não tem uma página própria.
-- O SQLite padrão e as tabelas são inicializados pela aplicação. A estrutura é criada com `Base.metadata.create_all` ao iniciar; não é necessário executar uma migração para o banco padrão.
+- PostgreSQL é o único banco suportado nesta configuração. No startup, os arquivos SQL de [`database/migrations`](./database/migrations/) criam o esquema em bancos vazios. Em bancos existentes, o histórico é inicializado sem reaplicar essas criações, e tabelas e colunas legadas são migradas uma vez para os nomes singulares em `PascalCase`, preservando os registros. Faça backup antes de atualizar um banco existente.
 - O CORS está configurado para permitir a origem local `http://localhost:4200`.
 - O upload aceita JPEG, PNG e WEBP, verifica o conteúdo do arquivo (não confia apenas no nome ou no MIME enviado), rejeita imagens animadas e regrava a imagem para remover metadados. O cadastro e a edição também validam que os caminhos informados correspondem a arquivos existentes no armazenamento e a extensões suportadas. O limite é 10 MiB por arquivo, 30 MiB e 50 megapixels por requisição, além de 25 megapixels por imagem.
 - Os arquivos são armazenados em `UPLOAD_DIR` (por padrão `backend/uploads/` quando iniciado a partir do diretório `backend/`). No Compose, ficam no volume Docker `book_images_data`, separado do banco relacional.
-- A tabela `imagens_livro` continua guardando apenas a referência (`Caminho`) e a ordem; o binário fica no sistema de arquivos. Isso evita inserir arquivos grandes no banco e permite servir o conteúdo pela rota estática `/media`. Para uma implantação com várias instâncias ou armazenamento distribuído, um serviço de objetos como S3 seria mais apropriado do que disco local.
+- A tabela `ImagemLivro` guarda apenas a referência (`Caminho`) e a ordem (`Ordem`); o binário fica no sistema de arquivos. Isso evita inserir arquivos grandes no banco e permite servir o conteúdo pela rota estática `/media`. Para uma implantação com várias instâncias ou armazenamento distribuído, um serviço de objetos como S3 seria mais apropriado do que disco local.
 - Datas são geradas em UTC e armazenadas sem informação de fuso para manter compatibilidade com as colunas existentes.
 - A configuração inicial é destinada ao desenvolvimento local. Em produção, configure credenciais e `SECRET_KEY` seguros e apropriados ao ambiente.

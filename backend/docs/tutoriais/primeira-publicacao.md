@@ -48,7 +48,7 @@ Execute `POST /api/backoffice/escritores`:
 
 Guarde o login e a senha: serão usados para autenticar o escritor.
 
-Não existe neste momento uma rota para transformar um leitor existente em escritor. Para promover uma conta, é necessário implementar uma operação administrativa ou executar uma atualização controlada no banco. Os campos aceitos no cadastro são `nome`, `email`, `login` e `senha`; os nomes antigos com maiúscula continuam aceitos temporariamente por compatibilidade.
+Não existe neste momento uma rota para transformar um leitor existente em escritor. Para promover uma conta, é necessário implementar uma operação administrativa ou executar uma atualização controlada no banco. As propriedades JSON aceitam `snake_case` ou `PascalCase`; este tutorial usa `snake_case`.
 
 ## 4. Autentique o escritor
 
@@ -56,7 +56,7 @@ Execute `POST /api/auth/login` com o login e a senha criados. Copie o novo `acce
 
 ## 5. Envie as imagens
 
-Execute `POST /api/books/images`, selecione três arquivos no formulário multipart `files` e envie. O backend valida o conteúdo real e aceita JPEG, PNG e WebP. Copie da resposta os valores `Caminho` e `Ordem`.
+Execute `POST /api/books/images`, selecione três arquivos no formulário multipart `files` e envie. O backend valida o conteúdo real e aceita JPEG, PNG e WebP. Copie da resposta os valores `caminho` e `ordem`.
 
 O upload deve ser feito antes da publicação, pois os caminhos são validados contra os arquivos existentes no armazenamento do servidor.
 
@@ -66,13 +66,13 @@ Execute `POST /api/books` e substitua os caminhos abaixo pelos retornados no pas
 
 ```json
 {
-  "Nome": "A cidade das histórias",
-  "Descricao": "Uma aventura sobre livros e memória.",
-  "Disponivel": true,
-  "Imagens": [
-    { "Caminho": "/media/arquivo-1.jpg", "Ordem": 1 },
-    { "Caminho": "/media/arquivo-2.png", "Ordem": 2 },
-    { "Caminho": "/media/arquivo-3.webp", "Ordem": 3 }
+  "nome": "A cidade das histórias",
+  "descricao": "Uma aventura sobre livros e memória.",
+  "disponivel": true,
+  "imagens": [
+    { "caminho": "/media/arquivo-1.jpg", "ordem": 1 },
+    { "caminho": "/media/arquivo-2.png", "ordem": 2 },
+    { "caminho": "/media/arquivo-3.webp", "ordem": 3 }
   ]
 }
 ```
