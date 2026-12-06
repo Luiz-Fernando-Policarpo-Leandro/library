@@ -1,8 +1,13 @@
+
 import os
+import base64
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
 import jwt
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
@@ -11,26 +16,57 @@ from sqlalchemy.orm import Session
 from app.database.base import get_db
 from app.models.user import User
 
-SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret-in-production")
+
+SECRET_KEY = os.getenv("SECRET_KEY")
+PASSWORD_PEPPER = os.getenv("PASSWORD_PEPPER")
+
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY não configurado.")
+
+if not PASSWORD_PEPPER:
+    raise RuntimeError("PASSWORD_PEPPER não configurado.")
+
 ALGORITHM = "HS256"
 bearer = HTTPBearer(auto_error=False)
 
 
+def _prepare_password(password: str) -> bytes:
+    digest = hmac.new(
+        PASSWORD_PEPPER.encode("utf-8"),
+        password.encode("utf-8"),
+        hashlib.sha384,
+    ).digest()
+
+    return base64.b64encode(digest)
+
+
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+    prepared_password = _prepare_password(password)
+
+    return bcrypt.hashpw(
+        prepared_password,
+        bcrypt.gensalt(rounds=12),
+    ).decode()
 
 
 def verify_password(password: str, password_hash: str) -> bool:
-    return bcrypt.checkpw(password.encode(), password_hash.encode())
+    prepared_password = _prepare_password(password)
+
+    return bcrypt.checkpw(
+        prepared_password,
+        password_hash.encode(),
+    )
 
 
 def create_access_token(user: User) -> str:
     expire = datetime.now(timezone.utc) + timedelta(hours=8)
+
     payload = {
         "sub": str(user.IDUsuario),
         "perfil": user.Perfil.value,
         "exp": expire,
     }
+
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -39,14 +75,31 @@ def get_current_user(
     db: Session = Depends(get_db),
 ) -> User:
     if credentials is None:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Autenticacao necessaria")
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Autenticacao necessaria",
+        )
+
     try:
-        payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            credentials.credentials,
+            SECRET_KEY,
+            algorithms=[ALGORITHM],
+        )
         user_id = int(payload["sub"])
+
     except (jwt.PyJWTError, KeyError, ValueError, TypeError):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token invalido")
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Token invalido",
+        )
 
     user = db.scalar(select(User).where(User.IDUsuario == user_id))
+
     if user is None or not user.Ativo:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Usuario inativo ou inexistente")
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            "Usuario inativo ou inexistente",
+        )
+
     return user
