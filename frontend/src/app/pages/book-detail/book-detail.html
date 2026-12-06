@@ -1,0 +1,69 @@
+<section class="detail-page">
+  <div class="detail-container">
+    <a class="back-link" routerLink="/">
+      <span aria-hidden="true">←</span>
+      Voltar para o catálogo
+    </a>
+
+    @if (loading()) {
+      <div class="detail-status" role="status">
+        <span class="loading-indicator" aria-hidden="true"></span>
+        <p>Carregando livro...</p>
+      </div>
+    } @else if (hasError()) {
+      <div class="detail-status" role="alert">
+        <h1>Não foi possível carregar este livro.</h1>
+        <p>Confira se a API está disponível e tente novamente.</p>
+        <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
+      </div>
+    } @else if (!book()) {
+      <div class="detail-status">
+        <h1>Este livro não está disponível.</h1>
+        <p>Ele pode ter sido removido do catálogo ou estar indisponível no momento.</p>
+        <a class="detail-button" routerLink="/">Explorar outros livros</a>
+      </div>
+    } @else {
+      <article class="book-detail">
+        <div class="book-gallery">
+          <div class="main-image" [class]="'main-image image-tone-' + (book()!.IDLivro % 5)">
+            <span class="image-fallback" aria-hidden="true">{{ book()!.Nome.slice(0, 1) }}</span>
+            @if (book()!.Imagens.length) {
+              <img
+                [src]="imageUrl(book()!.Imagens[activeImage()].Caminho)"
+                [alt]="'Capa de ' + book()!.Nome"
+                (error)="imageFailed($event)"
+              />
+            }
+          </div>
+          @if (book()!.Imagens.length > 1) {
+            <div class="thumbnail-list" aria-label="Imagens do livro">
+              @for (image of book()!.Imagens; track image.IDImagemLivro; let index = $index) {
+                <button
+                  type="button"
+                  [class.selected]="activeImage() === index"
+                  [attr.aria-label]="'Ver imagem ' + (index + 1) + ' de ' + book()!.Nome"
+                  [attr.aria-pressed]="activeImage() === index"
+                  (click)="chooseImage(index)"
+                >
+                  <img [src]="imageUrl(image.Caminho)" alt="" (error)="imageFailed($event)" />
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="book-information">
+          <h1>{{ book()!.Nome }}</h1>
+          <p class="author-line">Por {{ book()!.Autor.Nome }}</p>
+
+          <section class="description">
+            <h2>Descrição</h2>
+            <p>{{ book()!.Descricao }}</p>
+          </section>
+
+          <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
+        </div>
+      </article>
+    }
+  </div>
+</section>

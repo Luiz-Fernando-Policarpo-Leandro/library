@@ -1,0 +1,133 @@
+<section class="catalog-page">
+  <div class="hero">
+    <div class="hero-content">
+      <h1>Encontre seu próximo livro</h1>
+      <p>Explore as histórias disponíveis e escolha a sua próxima leitura.</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <img class="hero-books" src="/images/hero-books.png" alt="" />
+    </div>
+  </div>
+
+  <section class="catalog-section" id="catalogo">
+    <div class="section-heading">
+      <h2>Livros disponíveis</h2>
+      <span class="book-count">{{ total() }} {{ total() === 1 ? 'livro' : 'livros' }}</span>
+    </div>
+
+    <form class="search-panel" (submit)="$event.preventDefault(); search()">
+      <label class="search-field title-field">
+        <span class="field-label">Título</span>
+        <span class="input-wrap">
+          <input
+            [formControl]="searchControl"
+            type="search"
+            placeholder="Busque por título ou autor"
+            autocomplete="off"
+            aria-label="Buscar por título ou autor"
+            aria-autocomplete="list"
+          />
+          @if (loadingSuggestions()) {
+            <span class="suggestion-loading" aria-label="Buscando sugestões"></span>
+          }
+          @if (suggestions().length) {
+            <ul class="suggestion-list" role="listbox" aria-label="Sugestões de livros">
+              @for (suggestion of suggestions(); track suggestion.IDLivro) {
+                <li role="option" [attr.aria-selected]="false">
+                  <button type="button" (click)="selectSuggestion(suggestion.IDLivro)">
+                    <span class="suggestion-book">{{ suggestion.Nome }}</span>
+                    <span class="suggestion-author">{{ suggestion.Autor }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @if (suggestionError()) {
+            <span class="suggestion-message">Não foi possível carregar sugestões.</span>
+          }
+        </span>
+      </label>
+
+      <span class="search-divider" aria-hidden="true"></span>
+
+      <label class="search-field author-field">
+        <span class="field-label">Autor</span>
+        <input
+          [formControl]="authorControl"
+          type="search"
+          placeholder="Nome do escritor"
+          aria-label="Filtrar pelo nome do autor"
+        />
+      </label>
+
+      <button class="search-button" type="submit">Buscar</button>
+    </form>
+
+    <div class="catalog-results">
+      @if (loading()) {
+        <div class="status-panel" role="status">
+          <span class="loading-indicator" aria-hidden="true"></span>
+          <p>Carregando livros...</p>
+        </div>
+      } @else if (hasError()) {
+        <div class="status-panel error-panel" role="alert">
+          <h3>Não conseguimos carregar os livros.</h3>
+          <p>Confira se a API está disponível e tente novamente.</p>
+          <button class="text-button" type="button" (click)="search()">Tentar novamente</button>
+        </div>
+      } @else if (!books().length) {
+        <div class="status-panel empty-panel">
+          <h3>Nenhum livro encontrado por aqui.</h3>
+          <p>Tente outro título ou autor para continuar sua busca.</p>
+        </div>
+      } @else {
+        <div class="book-grid">
+          @for (book of books(); track book.IDLivro; let index = $index) {
+            <a class="book-card" [routerLink]="['/livros', book.IDLivro]">
+              <div class="book-cover" [class]="'book-cover cover-tone-' + (index % 5)">
+                <span class="cover-monogram" aria-hidden="true">{{ book.Nome.slice(0, 1) }}</span>
+                @if (book.Imagens.length) {
+                  <img
+                    class="cover-image"
+                    [src]="imageUrl(book.Imagens[0].Caminho)"
+                    [alt]="'Capa de ' + book.Nome"
+                    loading="lazy"
+                    (error)="imageFailed($event)"
+                  />
+                }
+              </div>
+              <div class="book-card-copy">
+                <span class="book-author">{{ book.Autor.Nome }}</span>
+                <h3>{{ book.Nome }}</h3>
+              </div>
+            </a>
+          }
+        </div>
+
+        @if (lastPage > 1) {
+          <nav class="pagination" aria-label="Paginação do catálogo">
+            <button
+              type="button"
+              [disabled]="page() === 1"
+              (click)="goToPage(page() - 1)"
+              aria-label="Página anterior"
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+            <span
+              >Página <strong>{{ page() }}</strong> de {{ lastPage }}</span
+            >
+            <button
+              type="button"
+              [disabled]="page() === lastPage"
+              (click)="goToPage(page() + 1)"
+              aria-label="Próxima página"
+            >
+              <span aria-hidden="true">→</span>
+            </button>
+          </nav>
+        }
+      }
+    </div>
+  </section>
+</section>
