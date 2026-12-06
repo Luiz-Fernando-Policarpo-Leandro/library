@@ -62,8 +62,8 @@ def create_access_token(user: User) -> str:
     expire = datetime.now(timezone.utc) + timedelta(hours=8)
 
     payload = {
-        "sub": str(user.IDUsuario),
-        "perfil": user.Perfil.value,
+        "sub": str(user.id_usuario),
+        "perfil": user.perfil.value,
         "exp": expire,
     }
 
@@ -94,9 +94,9 @@ def get_current_user(
             "Token invalido",
         )
 
-    user = db.scalar(select(User).where(User.IDUsuario == user_id))
+    user = db.scalar(select(User).where(User.id_usuario == user_id))
 
-    if user is None or not user.Ativo:
+    if user is None or not user.ativo:
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
             "Usuario inativo ou inexistente",

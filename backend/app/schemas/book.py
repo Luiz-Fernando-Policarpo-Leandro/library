@@ -1,63 +1,99 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 
 
-class BookImageCreate(BaseModel):
-    Caminho: str = Field(min_length=1, max_length=500)
-    Ordem: int = Field(ge=1)
+class ApiSchema(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
 
-class UploadedBookImageResponse(BaseModel):
-    Caminho: str
-    Ordem: int
+class BookImageCreate(ApiSchema):
+    caminho: str = Field(
+        min_length=1,
+        validation_alias=AliasChoices("caminho", "Caminho"),
+    )
+    ordem: int = Field(ge=1, validation_alias=AliasChoices("ordem", "Ordem"))
 
 
-class BookCreate(BaseModel):
-    Nome: str = Field(min_length=1, max_length=200)
-    Descricao: str = Field(min_length=1)
-    Disponivel: bool = True
-    Imagens: list[BookImageCreate] = Field(min_length=3)
-    IDUsuario: int | None = None
+class UploadedBookImageResponse(ApiSchema):
+    caminho: str
+    ordem: int
 
 
-class BookUpdate(BaseModel):
-    Nome: str | None = Field(default=None, min_length=1, max_length=200)
-    Descricao: str | None = Field(default=None, min_length=1)
-    Disponivel: bool | None = None
-    Imagens: list[BookImageCreate] | None = Field(default=None, min_length=3)
+class BookCreate(ApiSchema):
+    nome: str = Field(
+        min_length=1,
+        max_length=150,
+        validation_alias=AliasChoices("nome", "Nome"),
+    )
+    descricao: str = Field(min_length=1, validation_alias=AliasChoices("descricao", "Descricao"))
+    disponivel: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("disponivel", "Disponivel"),
+    )
+    imagens: list[BookImageCreate] = Field(
+        min_length=3,
+        validation_alias=AliasChoices("imagens", "Imagens"),
+    )
+    id_usuario: int | None = Field(
+        default=None,
+        validation_alias=AliasChoices("id_usuario", "IDUsuario"),
+    )
 
 
-class BookImageResponse(BaseModel):
-    IDImagemLivro: int
-    Caminho: str
-    Ordem: int
+class BookUpdate(ApiSchema):
+    nome: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=150,
+        validation_alias=AliasChoices("nome", "Nome"),
+    )
+    descricao: str | None = Field(
+        default=None,
+        min_length=1,
+        validation_alias=AliasChoices("descricao", "Descricao"),
+    )
+    disponivel: bool | None = Field(
+        default=None,
+        validation_alias=AliasChoices("disponivel", "Disponivel"),
+    )
+    imagens: list[BookImageCreate] | None = Field(
+        default=None,
+        min_length=3,
+        validation_alias=AliasChoices("imagens", "Imagens"),
+    )
 
 
-class AuthorResponse(BaseModel):
-    IDUsuario: int
-    Nome: str
+class BookImageResponse(ApiSchema):
+    id_imagem_livro: int
+    caminho: str
+    ordem: int
 
 
-class BookResponse(BaseModel):
-    IDLivro: int
-    Nome: str
-    Descricao: str
-    Disponivel: bool
-    Autor: AuthorResponse
-    Imagens: list[BookImageResponse]
-    CriadoEm: datetime
-    AtualizadoEm: datetime
+class AuthorResponse(ApiSchema):
+    id_usuario: int
+    nome: str
 
 
-class BookListResponse(BaseModel):
+class BookResponse(ApiSchema):
+    id_livro: int
+    nome: str
+    descricao: str
+    disponivel: bool
+    autor: AuthorResponse
+    imagens: list[BookImageResponse]
+    criado_em: datetime
+    atualizado_em: datetime
+
+
+class BookListResponse(ApiSchema):
     items: list[BookResponse]
     total: int
     page: int
     size: int
 
 
-class BookSuggestionResponse(BaseModel):
-    IDLivro: int
-    Nome: str
-    Autor: str
+class BookSuggestionResponse(ApiSchema):
+    id_livro: int
+    nome: str
+    autor: str

@@ -20,17 +20,17 @@ def create_user(
     role: UserRole,
 ) -> User:
     existing_user_id = db.scalar(
-        select(User.IDUsuario).where(or_(User.Email == email, User.Login == login))
+        select(User.id_usuario).where(or_(User.email == email, User.login == login))
     )
     if existing_user_id is not None:
         raise DuplicateUserError
 
     user = User(
-        Nome=name,
-        Email=email,
-        Login=login,
-        SenhaHash=hash_password(password),
-        Perfil=role,
+        nome=name,
+        email=email,
+        login=login,
+        senha_hash=hash_password(password),
+        perfil=role,
     )
     db.add(user)
 
@@ -39,7 +39,7 @@ def create_user(
     except IntegrityError as error:
         db.rollback()
         existing_user_id = db.scalar(
-            select(User.IDUsuario).where(or_(User.Email == email, User.Login == login))
+            select(User.id_usuario).where(or_(User.email == email, User.login == login))
         )
         if existing_user_id is not None:
             raise DuplicateUserError from error

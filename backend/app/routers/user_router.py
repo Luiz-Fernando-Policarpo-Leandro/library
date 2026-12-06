@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/backoffice/escritores", tags=["BackOffice"])
 @router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 def create_writer(payload: UserCreate, db: Session = Depends(get_db),
                   current: User = Depends(get_current_user)):
-    if current.Perfil != UserRole.BACKOFFICE:
+    if current.perfil != UserRole.BACKOFFICE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Acesso restrito ao BackOffice")
     try:
         return create_user(

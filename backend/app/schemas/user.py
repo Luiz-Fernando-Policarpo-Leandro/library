@@ -1,14 +1,12 @@
-from pydantic import AliasChoices, BaseModel, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, EmailStr, Field
 
 from app.models.user import UserRole
 
 
 class UserCreate(BaseModel):
-    nome: str = Field(
-        min_length=1,
-        max_length=150,
-        validation_alias=AliasChoices("nome", "Nome"),
-    )
+    model_config = ConfigDict(extra="forbid")
+
+    nome: str = Field(min_length=1, max_length=150, validation_alias=AliasChoices("nome", "Nome"))
     email: EmailStr = Field(validation_alias=AliasChoices("email", "Email"))
     login: str = Field(
         min_length=3,
@@ -23,8 +21,10 @@ class UserCreate(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    login: str
-    senha: str
+    model_config = ConfigDict(extra="forbid")
+
+    login: str = Field(validation_alias=AliasChoices("login", "Login"))
+    senha: str = Field(validation_alias=AliasChoices("senha", "Senha"))
 
 
 class TokenResponse(BaseModel):
@@ -33,11 +33,11 @@ class TokenResponse(BaseModel):
 
 
 class UserResponse(BaseModel):
-    IDUsuario: int
-    Nome: str
-    Email: str
-    Login: str
-    Perfil: UserRole
-    Ativo: bool
+    id_usuario: int
+    nome: str
+    email: str
+    login: str
+    perfil: UserRole
+    ativo: bool
 
-    model_config = {"from_attributes": True}
+    model_config = ConfigDict(from_attributes=True)

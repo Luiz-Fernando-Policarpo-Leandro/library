@@ -13,19 +13,19 @@ def seed_admin() -> None:
     password = os.getenv("BACKOFFICE_PASSWORD", "Admin123!")
 
     with SessionLocal() as db:
-        admin = db.scalar(select(User).where(User.Login == login))
+        admin = db.scalar(select(User).where(User.login == login))
         if admin is not None:
-            if admin.Perfil != UserRole.BACKOFFICE:
+            if admin.perfil != UserRole.BACKOFFICE:
                 raise RuntimeError(f"The configured admin login '{login}' belongs to a non-admin user")
             return
 
         db.add(
             User(
-                Nome="Administrador",
-                Email=email,
-                Login=login,
-                SenhaHash=hash_password(password),
-                Perfil=UserRole.BACKOFFICE,
+                nome="Administrador",
+                email=email,
+                login=login,
+                senha_hash=hash_password(password),
+                perfil=UserRole.BACKOFFICE,
             )
         )
         db.commit()
