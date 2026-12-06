@@ -16,16 +16,16 @@ router = APIRouter(prefix="/api/favorites", tags=["Favoritos"])
 
 @router.get("", response_model=list[BookResponse])
 def list_favorites(db: Session = Depends(get_db), current: User = Depends(get_current_user)):
-    if current.Perfil != UserRole.READER:
+    if current.perfil != UserRole.READER:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem gerenciar favoritos")
     favorites = db.scalars(
         select(Favorite)
-        .where(Favorite.IDUsuario == current.IDUsuario)
+        .where(Favorite.id_usuario == current.id_usuario)
         .options(
             selectinload(Favorite.livro).selectinload(Book.autor),
             selectinload(Favorite.livro).selectinload(Book.imagens),
         )
-        .order_by(Favorite.CriadoEm.desc(), Favorite.IDLivro)
+        .order_by(Favorite.criado_em.desc(), Favorite.id_livro)
     ).all()
     return [serialize_book(favorite.livro) for favorite in favorites]
 
@@ -33,22 +33,22 @@ def list_favorites(db: Session = Depends(get_db), current: User = Depends(get_cu
 @router.put("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
 def add_favorite(book_id: int, db: Session = Depends(get_db),
                  current: User = Depends(get_current_user)):
-    if current.Perfil != UserRole.READER:
+    if current.perfil != UserRole.READER:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem favoritar")
     book = db.scalar(
-        select(Book).where(Book.IDLivro == book_id, Book.Disponivel.is_(True))
+        select(Book).where(Book.id_livro == book_id, Book.disponivel.is_(True))
     )
     if book is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Livro disponivel nao encontrado")
-    favorite = db.get(Favorite, (current.IDUsuario, book_id))
+    favorite = db.get(Favorite, (current.id_usuario, book_id))
     if favorite is not None:
         return None
-    db.add(Favorite(IDUsuario=current.IDUsuario, IDLivro=book_id))
+    db.add(Favorite(id_usuario=current.id_usuario, id_livro=book_id))
     try:
         db.commit()
     except IntegrityError:
         db.rollback()
-        favorite = db.get(Favorite, (current.IDUsuario, book_id))
+        favorite = db.get(Favorite, (current.id_usuario, book_id))
         if favorite is None:
             raise
     return None
@@ -57,9 +57,9 @@ def add_favorite(book_id: int, db: Session = Depends(get_db),
 @router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_favorite(book_id: int, db: Session = Depends(get_db),
                     current: User = Depends(get_current_user)):
-    if current.Perfil != UserRole.READER:
+    if current.perfil != UserRole.READER:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem desfavoritar")
-    favorite = db.get(Favorite, (current.IDUsuario, book_id))
+    favorite = db.get(Favorite, (current.id_usuario, book_id))
     if favorite is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Favorito nao encontrado")
     db.delete(favorite)

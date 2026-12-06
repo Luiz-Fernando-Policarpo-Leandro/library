@@ -1,0 +1,16 @@
+CREATE TABLE "Livro" (
+    "IDLivro" INTEGER GENERATED ALWAYS AS IDENTITY,
+    "Nome" VARCHAR(150) NOT NULL,
+    "Descricao" TEXT NOT NULL,
+    "Disponivel" BOOLEAN NOT NULL DEFAULT TRUE,
+    "IDUsuario" INTEGER NOT NULL,
+    "CriadoEm" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "AtualizadoEm" TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "PK_Livro"
+        PRIMARY KEY ("IDLivro"),
+
+    CONSTRAINT "FK_Livro_Usuario"
+        FOREIGN KEY ("IDUsuario")
+        REFERENCES "Usuario" ("IDUsuario")
+);

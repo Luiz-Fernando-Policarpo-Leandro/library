@@ -1,18 +1,31 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey
+from sqlalchemy import DateTime, ForeignKey, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.time import utc_now_naive
+from app.core.time import utc_now
 from app.database.base import Base
 
 
 class Favorite(Base):
-    __tablename__ = "favoritos"
+    __tablename__ = "Favorito"
 
-    IDUsuario: Mapped[int] = mapped_column(ForeignKey("usuarios.IDUsuario"), primary_key=True)
-    IDLivro: Mapped[int] = mapped_column(ForeignKey("livros.IDLivro"), primary_key=True)
-    CriadoEm: Mapped[datetime] = mapped_column(DateTime, default=utc_now_naive)
+    id_usuario: Mapped[int] = mapped_column(
+        "IDUsuario",
+        ForeignKey("Usuario.IDUsuario", name="FK_Favorito_Usuario"),
+        primary_key=True,
+    )
+    id_livro: Mapped[int] = mapped_column(
+        "IDLivro",
+        ForeignKey("Livro.IDLivro", name="FK_Favorito_Livro"),
+        primary_key=True,
+    )
+    criado_em: Mapped[datetime] = mapped_column(
+        "CriadoEm",
+        DateTime(timezone=True),
+        default=utc_now,
+        server_default=func.current_timestamp(),
+    )
 
     usuario = relationship("User", back_populates="favoritos")
     livro = relationship("Book", back_populates="favoritos")
