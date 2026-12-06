@@ -1,0 +1,157 @@
+:host {
+  display: block;
+}
+
+.detail-container {
+  width: min(1000px, calc(100% - 40px));
+  margin: 32px auto 0;
+}
+
+.back-link {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.book-detail {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.75fr) 1fr;
+  align-items: start;
+  gap: 48px;
+  margin-top: 30px;
+}
+
+.book-gallery {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+.main-image {
+  position: relative;
+  display: grid;
+  aspect-ratio: 0.78;
+  place-items: center;
+  overflow: hidden;
+  background: #b87558;
+}
+
+.image-tone-1 {
+  background: #7d9280;
+}
+
+.image-tone-2 {
+  background: #c39b63;
+}
+
+.image-tone-3 {
+  background: #6e7c91;
+}
+
+.image-tone-4 {
+  background: #92768d;
+}
+
+.image-fallback {
+  color: white;
+  font: 120px var(--serif);
+}
+
+.main-image img,
+.thumbnail-list img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.main-image img {
+  position: absolute;
+  inset: 0;
+}
+
+.thumbnail-list {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.thumbnail-list button {
+  width: 52px;
+  height: 62px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: white;
+  cursor: pointer;
+}
+
+.thumbnail-list button.selected {
+  border-color: var(--green);
+}
+
+.book-information h1 {
+  margin: 0 0 8px;
+  color: #263c32;
+  font: normal clamp(30px, 4vw, 44px)/1.15 var(--serif);
+}
+
+.author-line,
+.description p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.author-line {
+  margin: 0 0 24px;
+}
+
+.description h2 {
+  margin: 0 0 8px;
+  font: normal 20px var(--serif);
+}
+
+.description p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.detail-button {
+  margin-top: 24px;
+}
+
+.detail-status {
+  display: flex;
+  min-height: 260px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.detail-status h1 {
+  margin: 0;
+  font: normal 24px var(--serif);
+}
+
+.detail-status p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .detail-container {
+    width: calc(100% - 32px);
+  }
+
+  .book-detail {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+
+  .book-gallery {
+    width: min(78%, 310px);
+  }
+}
