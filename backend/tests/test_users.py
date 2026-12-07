@@ -82,6 +82,10 @@ def test_register_reader_and_unique_login():
     assert login_response.status_code == 200
     assert login_response.json()["nome"] == "Leitor"
     assert login_response.json()["perfil"] == "LEITOR"
+    assert login_response.json()["email"] == "leitor@example.com"
+    assert login_response.json()["login"] == "leitor"
+    assert login_response.json()["ativo"] is True
+    assert login_response.json()["id_usuario"] > 0
     uppercase_response = client.post(
         "/api/auth/register",
         json={"Nome": "Uppercase", "Email": "upper@example.com", "Login": "upper", "Senha": "Senha123"},

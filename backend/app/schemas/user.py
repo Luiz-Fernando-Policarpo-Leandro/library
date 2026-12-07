@@ -30,8 +30,12 @@ class LoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    id_usuario: int
     nome: str
+    email: str
+    login: str
     perfil: UserRole
+    ativo: bool
 
 
 class UserResponse(BaseModel):

@@ -44,7 +44,7 @@ Não há rota de exclusão de livros; publicação e disponibilidade são gerenc
 
 O endpoint público cria somente leitores. Login e e-mail são únicos. Os exemplos usam `snake_case`, mas as variantes `PascalCase` também são aceitas.
 
-`POST /api/auth/login` recebe `login` e `senha`; a resposta inclui `access_token`, `token_type: "bearer"`, `nome` e `perfil` (`LEITOR`, `ESCRITOR` ou `BACKOFFICE`) para exibição da área de perfil no cliente. O token JWT usa HS256, contém a identificação e o perfil do usuário e expira em oito horas. As rotas protegidas verificam o token e recarregam o usuário do banco, rejeitando contas inexistentes ou inativas.
+`POST /api/auth/login` recebe `login` e `senha`; a resposta inclui `access_token`, `token_type: "bearer"`, `id_usuario`, `nome`, `email`, `login`, `perfil` (`LEITOR`, `ESCRITOR` ou `BACKOFFICE`) e `ativo`, usados para exibir o perfil autenticado no cliente. O token JWT usa HS256, contém a identificação e o perfil do usuário e expira em oito horas. As rotas protegidas verificam o token e recarregam o usuário do banco, rejeitando contas inexistentes ou inativas.
 
 A senha é processada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt usando custo 12. `SECRET_KEY` assina os tokens JWT; ambas as variáveis são obrigatórias e devem ser privadas e estáveis em cada ambiente.
 
