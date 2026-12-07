@@ -6,11 +6,15 @@
         >Catálogo</a
       >
       @if (auth.currentUser(); as user) {
-        <div class="profile-area" aria-label="Perfil do usuário">
+        <a
+          class="profile-area"
+          routerLink="/perfil"
+          routerLinkActive="active"
+          [attr.aria-label]="'Abrir perfil de ' + user.nome"
+        >
           <span class="profile-name">{{ user.nome }}</span>
           <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
-          <button type="button" class="logout-button" (click)="logout()">Sair</button>
-        </div>
+        </a>
       } @else {
         <a routerLink="/login" routerLinkActive="active">Entrar</a>
       }

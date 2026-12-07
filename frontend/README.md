@@ -10,6 +10,7 @@ Interface Angular da Plataforma de Publicação de Livros. O catálogo e as pág
 - Página de detalhes com descrição, autoria e galeria de imagens.
 - Login pela API; o JWT fica somente em memória e não é salvo no armazenamento do navegador.
 - Área de perfil com nome, tipo de usuário e opção para encerrar a sessão.
+- Página `/perfil` com dados da conta autenticada.
 - Layout responsivo com CSS próprio, sem framework visual.
 
 ## Executar localmente
@@ -33,6 +34,7 @@ Abra <http://localhost:4200>. A API precisa estar disponível para carregar o ca
 
 - `/` — catálogo, filtros, autocomplete e paginação.
 - `/login` — autenticação de usuários.
+- `/perfil` — dados da conta autenticada.
 - `/livros/:id` — detalhes do livro selecionado.
 
 A API atual não oferece uma rota pública para consultar um livro pelo identificador. Quando a página de detalhes é aberta diretamente, o cliente procura o livro nas páginas do catálogo público; ao navegar a partir do catálogo, reutiliza o livro já carregado.

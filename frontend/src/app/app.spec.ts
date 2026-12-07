@@ -33,13 +33,23 @@ describe('App', () => {
   });
 
   it('shows the signed-in user and their role in the profile area', async () => {
-    currentUser.set({ nome: 'Ana Leitora', perfil: 'LEITOR' });
+    const user: AuthenticatedUser = {
+      id_usuario: 1,
+      nome: 'Ana Leitora',
+      email: 'ana@example.com',
+      login: 'ana',
+      perfil: 'LEITOR',
+      ativo: true,
+    };
+    currentUser.set(user);
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const profile = fixture.nativeElement.querySelector('.profile-area') as HTMLElement;
 
+    expect(profile.tagName).toBe('A');
+    expect(profile.getAttribute('href')).toBe('/perfil');
     expect(profile.textContent).toContain('Ana Leitora');
-    expect(profile.querySelector('button')?.textContent).toContain('Sair');
+    expect(profile.querySelector('.profile-role')).toBeTruthy();
 
     const roleLabels = [
       { perfil: 'LEITOR', label: 'Leitor' },
@@ -47,7 +57,7 @@ describe('App', () => {
       { perfil: 'BACKOFFICE', label: 'Backoffice' },
     ] as const;
     for (const role of roleLabels) {
-      currentUser.set({ nome: 'Ana Leitora', perfil: role.perfil });
+      currentUser.set({ ...user, perfil: role.perfil });
       fixture.detectChanges();
       expect(profile.textContent).toContain(role.label);
     }

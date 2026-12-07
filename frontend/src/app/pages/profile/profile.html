@@ -1,0 +1,45 @@
+<section class="profile-page" aria-labelledby="profile-title">
+  @if (auth.currentUser(); as user) {
+    <article class="profile-card">
+      <header class="profile-heading">
+        <p>Minha conta</p>
+        <h1 id="profile-title">{{ user.nome }}</h1>
+        <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
+      </header>
+
+      <dl class="profile-data">
+        <div>
+          <dt>Identificação</dt>
+          <dd>{{ user.id_usuario }}</dd>
+        </div>
+        <div>
+          <dt>E-mail</dt>
+          <dd>{{ user.email }}</dd>
+        </div>
+        <div>
+          <dt>Login</dt>
+          <dd>{{ user.login }}</dd>
+        </div>
+        <div>
+          <dt>Tipo de perfil</dt>
+          <dd>{{ roleLabel(user.perfil) }}</dd>
+        </div>
+        <div>
+          <dt>Situação da conta</dt>
+          <dd>{{ user.ativo ? 'Ativa' : 'Inativa' }}</dd>
+        </div>
+      </dl>
+
+      <div class="profile-actions">
+        <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
+        <button type="button" class="logout-button" (click)="logout()">Sair</button>
+      </div>
+    </article>
+  } @else {
+    <div class="profile-card profile-empty">
+      <h1 id="profile-title">Entre para ver seu perfil</h1>
+      <p>Faça login para consultar os dados da sua conta.</p>
+      <a class="detail-button" routerLink="/login">Entrar</a>
+    </div>
+  }
+</section>

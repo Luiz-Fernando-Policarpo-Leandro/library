@@ -73,8 +73,11 @@ input:focus-visible {
 
 .profile-area {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 0;
+  color: inherit;
 }
 
 .profile-name {
@@ -141,9 +144,7 @@ main {
   }
 
   .profile-area {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 5px 8px;
+    align-items: flex-end;
   }
 
   .footer-inner {
