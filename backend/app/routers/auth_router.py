@@ -31,4 +31,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.login == payload.login))
     if user is None or not user.ativo or not verify_password(payload.senha, user.senha_hash):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Login ou senha invalidos")
-    return TokenResponse(access_token=create_access_token(user))
+    return TokenResponse(
+        access_token=create_access_token(user),
+        nome=user.nome,
+        perfil=user.perfil,
+    )
