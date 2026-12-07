@@ -33,6 +33,10 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Login ou senha invalidos")
     return TokenResponse(
         access_token=create_access_token(user),
+        id_usuario=user.id_usuario,
         nome=user.nome,
+        email=user.email,
+        login=user.login,
         perfil=user.perfil,
+        ativo=user.ativo,
     )
