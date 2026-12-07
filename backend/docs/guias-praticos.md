@@ -53,17 +53,22 @@ Se alterar `UPLOAD_DIR`, mantenha o diretório persistente entre reinicializaç�
 
 ## Rodar testes com segurança
 
-Execute a suíte a partir de `backend/`:
+Na primeira execução, a partir de `backend/`, crie o `.env` se ainda não existir, instale as dependências e inicie o PostgreSQL:
 
 ```bash
-uv run pytest
+cp .env.example .env
+uv sync
+docker compose up -d db
+uv run --env-file .env python -m pytest -q
 ```
 
-Por padrão, os testes apontam para um banco SQLite temporário. Se definir `TEST_DATABASE_URL`, use uma base descartável: os testes recriam as tabelas configuradas. Exemplo PostgreSQL:
+Se o volume PostgreSQL já existia antes da criação de `library_test`, crie o banco uma vez com:
 
 ```bash
-TEST_DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/library_test uv run pytest
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" library_test'
 ```
+
+`TEST_DATABASE_URL` deve apontar para `library_test`. A suíte recusa SQLite e qualquer outro nome de banco e apaga/recria as tabelas de `library_test` durante os testes. Não aponte essa variável para `library` nem para dados que queira preservar. Consulte também a seção [Testes no README](../README.md#testes).
 
 ## Usar PostgreSQL pelo Docker Compose
 
@@ -81,7 +86,7 @@ Autentique-se como escritor proprietário ou BackOffice e envie um `PATCH` com o
 
 ```json
 {
-  "Disponivel": false
+  "disponivel": false
 }
 ```
 

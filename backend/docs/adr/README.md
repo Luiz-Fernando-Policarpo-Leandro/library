@@ -4,6 +4,7 @@ Este diretório registra decisões arquiteturais relevantes do backend. Cada ADR
 
 | ADR | Decisão | Status |
 | --- | --- | --- |
-| [0001](./0001-bancos-por-ambiente.md) | SQLite local/testes e PostgreSQL no Compose | Aceita |
+| [0001](./0001-bancos-por-ambiente.md) | SQLite local/testes e PostgreSQL no Compose | Substituída |
 | [0002](./0002-armazenamento-de-imagens.md) | Imagens no sistema de arquivos, referências no banco | Aceita |
 | [0003](./0003-autenticacao-e-perfis.md) | JWT bearer, bcrypt e autorização por perfil | Aceita |
+| [0004](./0004-postgresql-only.md) | PostgreSQL obrigatório e bancos separados para aplicação/testes | Aceita |

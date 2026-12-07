@@ -1,6 +1,7 @@
 from io import BytesIO
 
 import pytest
+from sqlalchemy import text
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.exc import IntegrityError
@@ -64,16 +65,33 @@ def test_register_reader_and_unique_login():
     payload = {"nome": "Leitor", "email": "leitor@example.com", "login": "leitor", "senha": "Senha123"}
     response = client.post("/api/auth/register", json=payload)
     assert response.status_code == 201
-    assert response.json()["Perfil"] == "LEITOR"
+    assert response.json()["perfil"] == "LEITOR"
     assert client.post("/api/auth/register", json=payload).status_code == 409
     assert client.post(
         "/api/auth/register",
-        json={**payload, "Email": "other@example.com"},
+        json={**payload, "email": "other@example.com"},
     ).status_code == 409
     assert client.post(
         "/api/auth/register",
-        json={**payload, "Login": "other"},
+        json={**payload, "login": "other"},
     ).status_code == 409
+    login_response = client.post(
+        "/api/auth/login",
+        json={"login": "leitor", "senha": "Senha123"},
+    )
+    assert login_response.status_code == 200
+    assert login_response.json()["nome"] == "Leitor"
+    assert login_response.json()["perfil"] == "LEITOR"
+    uppercase_response = client.post(
+        "/api/auth/register",
+        json={"Nome": "Uppercase", "Email": "upper@example.com", "Login": "upper", "Senha": "Senha123"},
+    )
+    assert uppercase_response.status_code == 201
+    assert uppercase_response.json()["nome"] == "Uppercase"
+    assert client.post(
+        "/api/auth/login",
+        json={"Login": "upper", "Senha": "Senha123"},
+    ).status_code == 200
 
 
 def test_seed_admin_creates_missing_admin_and_is_idempotent(monkeypatch):
@@ -83,22 +101,22 @@ def test_seed_admin_creates_missing_admin_and_is_idempotent(monkeypatch):
 
     db = SessionLocal()
     with db:
-        assert db.query(User).filter(User.Login == "seed-admin").first() is None
+        assert db.query(User).filter(User.login == "seed-admin").first() is None
 
     seed_admin()
     seed_admin()
 
     db = SessionLocal()
     with db:
-        admins = db.query(User).filter(User.Login == "seed-admin").all()
+        admins = db.query(User).filter(User.login == "seed-admin").all()
         assert len(admins) == 1
-        assert admins[0].Perfil.value == "BACKOFFICE"
-        assert admins[0].Email == "seed-admin@example.com"
+        assert admins[0].perfil.value == "BACKOFFICE"
+        assert admins[0].email == "seed-admin@example.com"
 
 
 def test_database_enforces_foreign_key_constraints():
     with SessionLocal() as db:
-        db.add(Book(Nome="Livro", Descricao="Descricao", IDUsuario=-1))
+        db.add(Book(nome="Livro", descricao="Descricao", id_usuario=-1))
         with pytest.raises(IntegrityError):
             db.commit()
         db.rollback()
@@ -106,6 +124,8 @@ def test_database_enforces_foreign_key_constraints():
 
 def test_app_lifespan_creates_tables_and_seeds_admin():
     Base.metadata.drop_all(bind=engine)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE IF EXISTS schema_migrations")
 
     with TestClient(app) as lifespan_client:
         response = lifespan_client.post(
@@ -115,28 +135,69 @@ def test_app_lifespan_creates_tables_and_seeds_admin():
 
     assert response.status_code == 200
     assert response.json()["access_token"]
+    with engine.connect() as connection:
+        applied_migrations = set(
+            connection.execute(
+                text("SELECT version FROM schema_migrations")
+            ).scalars()
+        )
+    assert applied_migrations == {
+        "001_create_perfil_usuario.sql",
+        "002_create_usuario.sql",
+        "003_create_livro.sql",
+        "004_create_favorito.sql",
+        "005_create_imagem_livro.sql",
+        "__legacy_schema_compatibility__",
+    }
+
+
+def test_app_lifespan_baselines_existing_schema():
+    with engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE IF EXISTS schema_migrations")
+
+    with TestClient(app) as lifespan_client:
+        response = lifespan_client.post(
+            "/api/auth/login",
+            json={"login": "admin", "senha": "Admin123!"},
+        )
+
+    assert response.status_code == 200
+    with engine.connect() as connection:
+        applied_migrations = set(
+            connection.execute(
+                text("SELECT version FROM schema_migrations")
+            ).scalars()
+        )
+    assert applied_migrations == {
+        "001_create_perfil_usuario.sql",
+        "002_create_usuario.sql",
+        "003_create_livro.sql",
+        "004_create_favorito.sql",
+        "005_create_imagem_livro.sql",
+        "__legacy_schema_compatibility__",
+    }
 
 
 def test_public_books_filter_hide_unavailable_and_require_three_images():
     db = SessionLocal()
     backoffice_token = login("admin", "Admin123!")
     writer_payload = {
-        "Nome": "Escritora",
-        "Email": "escritora@example.com",
-        "Login": "escritora",
-        "Senha": "Senha123",
+        "nome": "Escritora",
+        "email": "escritora@example.com",
+        "login": "escritora",
+        "senha": "Senha123",
     }
     writer_response = client.post("/api/backoffice/escritores", json=writer_payload, headers=auth(backoffice_token))
     assert writer_response.status_code == 201
 
-    invalid = {"Nome": "Incompleto", "Descricao": "Descricao", "Imagens": [{"Caminho": "1.jpg", "Ordem": 1}]}
+    invalid = {"nome": "Incompleto", "descricao": "Descricao", "imagens": [{"caminho": "1.jpg", "ordem": 1}]}
     writer_token = login("escritora", "Senha123")
     assert client.post("/api/books", json=invalid, headers=auth(writer_token)).status_code == 422
     invalid_paths = {
-        "Nome": "Imagem inexistente",
-        "Descricao": "Descricao",
-        "Imagens": [
-            {"Caminho": f"/media/missing-{index}.png", "Ordem": index}
+        "nome": "Imagem inexistente",
+        "descricao": "Descricao",
+        "imagens": [
+            {"caminho": f"/media/missing-{index}.png", "ordem": index}
             for index in range(1, 4)
         ],
     }
@@ -144,28 +205,28 @@ def test_public_books_filter_hide_unavailable_and_require_three_images():
 
     image_records = upload_book_images(writer_token)
     valid = {
-        "Nome": "Dom Casmurro",
-        "Descricao": "Um romance",
-        "Disponivel": True,
-        "Imagens": image_records,
+        "nome": "Dom Casmurro",
+        "descricao": "Um romance",
+        "disponivel": True,
+        "imagens": image_records,
     }
     created = client.post("/api/books", json=valid, headers=auth(writer_token))
     assert created.status_code == 201
     assert [
-        {"Caminho": image["Caminho"], "Ordem": image["Ordem"]}
-        for image in created.json()["Imagens"]
+        {"caminho": image["caminho"], "ordem": image["ordem"]}
+        for image in created.json()["imagens"]
     ] == image_records
     invalid_update = client.patch(
-        f"/api/books/{created.json()['IDLivro']}",
-        json={"Imagens": [{"Caminho": "replacement.jpg", "Ordem": 1}]},
+        f"/api/books/{created.json()['id_livro']}",
+        json={"imagens": [{"caminho": "replacement.jpg", "ordem": 1}]},
         headers=auth(writer_token),
     )
     assert invalid_update.status_code == 422
     invalid_image_update = client.patch(
-        f"/api/books/{created.json()['IDLivro']}",
+        f"/api/books/{created.json()['id_livro']}",
         json={
-            "Imagens": [
-                {"Caminho": f"/media/missing-{index}.png", "Ordem": index}
+            "imagens": [
+                {"caminho": f"/media/missing-{index}.png", "ordem": index}
                 for index in range(1, 4)
             ],
         },
@@ -173,14 +234,25 @@ def test_public_books_filter_hide_unavailable_and_require_three_images():
     )
     assert invalid_image_update.status_code == 422
     second_book = {
-        **valid,
         "Nome": "Aventuras",
+        "Descricao": "Outra aventura",
+        "Disponivel": True,
+        "Imagens": [
+            {"Caminho": image["caminho"], "Ordem": image["ordem"]}
+            for image in image_records
+        ],
     }
-    assert client.post("/api/books", json=second_book, headers=auth(writer_token)).status_code == 201
+    second_book_response = client.post(
+        "/api/books",
+        json=second_book,
+        headers=auth(writer_token),
+    )
+    assert second_book_response.status_code == 201
+    assert second_book_response.json()["nome"] == "Aventuras"
     assert client.get("/api/books", params={"nome": "Casmurro"}).status_code == 200
     assert client.get("/api/books/autocomplete", params={"q": "Dom"}).status_code == 200
     book_list = client.get("/api/books").json()
-    assert [book["Nome"] for book in book_list["items"]] == ["Aventuras", "Dom Casmurro"]
+    assert [book["nome"] for book in book_list["items"]] == ["Aventuras", "Dom Casmurro"]
     assert book_list["total"] == 2
     db.close()
 
@@ -188,10 +260,10 @@ def test_public_books_filter_hide_unavailable_and_require_three_images():
 def test_upload_book_images_and_use_them_in_a_book():
     backoffice_token = login("admin", "Admin123!")
     writer_payload = {
-        "Nome": "Escritor",
-        "Email": "upload-writer@example.com",
-        "Login": "upload-writer",
-        "Senha": "Senha123",
+        "nome": "Escritor",
+        "email": "upload-writer@example.com",
+        "login": "upload-writer",
+        "senha": "Senha123",
     }
     assert client.post(
         "/api/backoffice/escritores",
@@ -205,10 +277,10 @@ def test_upload_book_images_and_use_them_in_a_book():
     assert client.post("/api/books/images", files=files).status_code == 401
 
     reader_payload = {
-        "Nome": "Leitor",
-        "Email": "upload-reader@example.com",
-        "Login": "upload-reader",
-        "Senha": "Senha123",
+        "nome": "Leitor",
+        "email": "upload-reader@example.com",
+        "login": "upload-reader",
+        "senha": "Senha123",
     }
     assert client.post("/api/auth/register", json=reader_payload).status_code == 201
     reader_token = login("upload-reader", "Senha123")
@@ -247,28 +319,28 @@ def test_upload_book_images_and_use_them_in_a_book():
     assert uploaded.status_code == 201
     image_records = uploaded.json()
     assert len(image_records) == 3
-    assert [image["Ordem"] for image in image_records] == [1, 2, 3]
-    assert all(image["Caminho"].startswith("/media/") for image in image_records)
+    assert [image["ordem"] for image in image_records] == [1, 2, 3]
+    assert all(image["caminho"].startswith("/media/") for image in image_records)
 
     created = client.post(
         "/api/books",
         json={
-            "Nome": "Livro com imagens",
-            "Descricao": "Imagens armazenadas no servidor",
-            "Imagens": image_records,
+            "nome": "Livro com imagens",
+            "descricao": "Imagens armazenadas no servidor",
+            "imagens": image_records,
         },
         headers=auth(writer_token),
     )
     assert created.status_code == 201
     assert [
-        {"Caminho": image["Caminho"], "Ordem": image["Ordem"]}
-        for image in created.json()["Imagens"]
+        {"caminho": image["caminho"], "ordem": image["ordem"]}
+        for image in created.json()["imagens"]
     ] == image_records
 
     expected_content_types = ("image/jpeg", "image/png", "image/webp")
     with TestClient(app) as media_client:
         for image_record, expected_content_type in zip(image_records, expected_content_types):
-            image_response = media_client.get(image_record["Caminho"])
+            image_response = media_client.get(image_record["caminho"])
             assert image_response.status_code == 200
             assert image_response.headers["content-type"] == expected_content_type
             with Image.open(BytesIO(image_response.content)) as saved_image:
@@ -280,38 +352,38 @@ def test_reader_favorites_and_writer_cannot_edit_other_book():
 
     db = SessionLocal()
     writer = User(
-        Nome="Autor A",
-        Email="a@example.com",
-        Login="autor-a",
-        SenhaHash=hash_password("Senha123"),
-        Perfil="ESCRITOR",
+        nome="Autor A",
+        email="a@example.com",
+        login="autor-a",
+        senha_hash=hash_password("Senha123"),
+        perfil="ESCRITOR",
     )
     reader = User(
-        Nome="Leitor",
-        Email="l@example.com",
-        Login="leitor",
-        SenhaHash=hash_password("Senha123"),
-        Perfil="LEITOR",
+        nome="Leitor",
+        email="l@example.com",
+        login="leitor",
+        senha_hash=hash_password("Senha123"),
+        perfil="LEITOR",
     )
     other_writer = User(
-        Nome="Autor B",
-        Email="b@example.com",
-        Login="autor-b",
-        SenhaHash=hash_password("Senha123"),
-        Perfil="ESCRITOR",
+        nome="Autor B",
+        email="b@example.com",
+        login="autor-b",
+        senha_hash=hash_password("Senha123"),
+        perfil="ESCRITOR",
     )
     db.add_all([writer, reader, other_writer])
     db.commit()
 
-    book = Book(Nome="Livro", Descricao="Descricao", Disponivel=True, IDUsuario=writer.IDUsuario)
+    book = Book(nome="Livro", descricao="Descricao", disponivel=True, id_usuario=writer.id_usuario)
     db.add(book)
     db.flush()
     db.add_all([
-        BookImage(IDLivro=book.IDLivro, Caminho=f"{i}.jpg", Ordem=i)
+        BookImage(id_livro=book.id_livro, caminho=f"{i}.jpg", ordem=i)
         for i in range(1, 4)
     ])
     db.commit()
-    book_id = book.IDLivro
+    book_id = book.id_livro
     db.close()
 
     reader_token = login("leitor", "Senha123")
@@ -323,6 +395,6 @@ def test_reader_favorites_and_writer_cannot_edit_other_book():
     other_token = login("autor-b", "Senha123")
     assert client.patch(
         f"/api/books/{book_id}",
-        json={"Nome": "Outro"},
+        json={"nome": "Outro"},
         headers=auth(other_token),
     ).status_code == 403
