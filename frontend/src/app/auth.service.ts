@@ -6,13 +6,18 @@ import { environment } from '../environments/environment';
 export type UserRole = 'LEITOR' | 'ESCRITOR' | 'BACKOFFICE';
 
 export interface AuthenticatedUser {
+  id_usuario: number;
   nome: string;
+  email: string;
+  login: string;
   perfil: UserRole;
+  ativo: boolean;
 }
 
-interface LoginResponse extends AuthenticatedUser {
+interface LoginResponse {
   access_token: string;
   token_type: string;
+  usuario: AuthenticatedUser;
 }
 
 interface LoginCredentials {
@@ -32,9 +37,9 @@ export class AuthService {
       `${environment.apiUrl}/api/auth/login`,
       credentials,
     ).pipe(
-      tap(({ access_token, nome, perfil }) => {
+      tap(({ access_token, usuario }) => {
         this.accessToken = access_token;
-        this.userState.set({ nome, perfil });
+        this.userState.set(usuario);
       }),
     );
   }
