@@ -77,18 +77,15 @@ input:focus-visible {
   gap: 9px;
 }
 
-.profile-identity {
-  display: grid;
-  justify-items: start;
-  gap: 3px;
-}
-
 .profile-name {
   color: var(--ink);
   font-weight: bold;
 }
 
 .profile-role {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e8eee8;
   color: var(--green-dark);
   font-size: 11px;
 }

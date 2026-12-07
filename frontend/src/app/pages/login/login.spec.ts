@@ -45,25 +45,12 @@ describe('Login', () => {
     request.flush({
       access_token: 'token-de-teste',
       token_type: 'bearer',
-      usuario: {
-        id_usuario: 1,
-        nome: 'Leitor Teste',
-        email: 'leitor@example.com',
-        login: 'leitor',
-        perfil: 'LEITOR',
-        ativo: true,
-      },
+      nome: 'Leitor Teste',
+      perfil: 'LEITOR',
     });
 
     expect(auth.getAccessToken()).toBe('token-de-teste');
-    expect(auth.currentUser()).toEqual({
-      id_usuario: 1,
-      nome: 'Leitor Teste',
-      email: 'leitor@example.com',
-      login: 'leitor',
-      perfil: 'LEITOR',
-      ativo: true,
-    });
+    expect(auth.currentUser()).toEqual({ nome: 'Leitor Teste', perfil: 'LEITOR' });
     expect(component.password).toBe('');
     expect(navigateByUrl).toHaveBeenCalledWith('/');
   });

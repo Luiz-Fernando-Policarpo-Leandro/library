@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService, UserRole } from './auth.service';
 
 @Component({
@@ -9,6 +9,7 @@ import { AuthService, UserRole } from './auth.service';
 })
 export class App {
   readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   roleLabel(role: UserRole): string {
     const labels: Record<UserRole, string> = {
@@ -17,5 +18,10 @@ export class App {
       BACKOFFICE: 'Backoffice',
     };
     return labels[role];
+  }
+
+  logout(): void {
+    this.auth.logout();
+    void this.router.navigateByUrl('/login');
   }
 }

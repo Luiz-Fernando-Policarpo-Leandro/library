@@ -7,11 +7,9 @@
       >
       @if (auth.currentUser(); as user) {
         <div class="profile-area" aria-label="Perfil do usuário">
-          <div class="profile-identity">
-            <span class="profile-name">{{ user.nome }}</span>
-            <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
-          </div>
-          <a routerLink="/perfil" routerLinkActive="active">Meu perfil</a>
+          <span class="profile-name">{{ user.nome }}</span>
+          <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
+          <button type="button" class="logout-button" (click)="logout()">Sair</button>
         </div>
       } @else {
         <a routerLink="/login" routerLinkActive="active">Entrar</a>
