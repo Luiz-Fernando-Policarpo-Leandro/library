@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { firstValueFrom, Observable, tap } from 'rxjs';
 import { environment } from '../environments/environment';
 
 export type UserRole = 'LEITOR' | 'ESCRITOR' | 'BACKOFFICE';
@@ -14,41 +14,63 @@ export interface AuthenticatedUser {
   ativo: boolean;
 }
 
-interface LoginResponse extends AuthenticatedUser {
-  access_token: string;
-  token_type: string;
-}
-
 interface LoginCredentials {
   login: string;
   senha: string;
 }
 
+const AUTH_API = `${environment.apiUrl}/api/auth`;
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private accessToken: string | null = null;
   private readonly userState = signal<AuthenticatedUser | null>(null);
+  private readonly initializedState = signal(false);
+  private readonly initializationErrorState = signal(false);
+  private initialization: Promise<void> | null = null;
   readonly currentUser = this.userState.asReadonly();
+  readonly initialized = this.initializedState.asReadonly();
+  readonly initializationError = this.initializationErrorState.asReadonly();
 
-  login(credentials: LoginCredentials): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(
-      `${environment.apiUrl}/api/auth/login`,
-      credentials,
-    ).pipe(
-      tap(({ access_token, id_usuario, nome, email, login, perfil, ativo }) => {
-        this.accessToken = access_token;
-        this.userState.set({ id_usuario, nome, email, login, perfil, ativo });
-      }),
-    );
+  initialize(): Promise<void> {
+    if (!this.initialization) {
+      this.initialization = firstValueFrom(
+        this.http.get<AuthenticatedUser>(`${AUTH_API}/me`),
+      )
+        .then((user) => {
+          this.userState.set(user);
+        })
+        .catch((error: unknown) => {
+          this.userState.set(null);
+          this.initializationErrorState.set(
+            !(error instanceof HttpErrorResponse && error.status === 401),
+          );
+        })
+        .finally(() => this.initializedState.set(true));
+    }
+
+    return this.initialization;
   }
 
-  getAccessToken(): string | null {
-    return this.accessToken;
+  login(credentials: LoginCredentials): Observable<AuthenticatedUser> {
+    return this.http
+      .post<AuthenticatedUser>(`${AUTH_API}/login`, credentials)
+      .pipe(
+        tap((user) => {
+          this.userState.set(user);
+          this.initializedState.set(true);
+          this.initializationErrorState.set(false);
+        }),
+      );
   }
 
-  logout(): void {
-    this.accessToken = null;
+  logout(): Observable<void> {
+    return this.http
+      .post<void>(`${AUTH_API}/logout`, {})
+      .pipe(tap(() => this.clearSession()));
+  }
+
+  clearSession(): void {
     this.userState.set(null);
   }
 }
