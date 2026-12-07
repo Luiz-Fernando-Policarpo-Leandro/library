@@ -9,6 +9,7 @@ Interface Angular da Plataforma de Publicação de Livros. O catálogo e as pág
 - Paginação dos resultados.
 - Página de detalhes com descrição, autoria e galeria de imagens.
 - Login pela API; o JWT fica somente em memória e não é salvo no armazenamento do navegador.
+- Área de perfil com nome, tipo de usuário e opção para encerrar a sessão.
 - Layout responsivo com CSS próprio, sem framework visual.
 
 ## Executar localmente
