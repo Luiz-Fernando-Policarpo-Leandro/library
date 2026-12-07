@@ -49,7 +49,7 @@ As regras são aplicadas no backend, não apenas no frontend. Os perfis determin
 
 Regras específicas:
 
-- Cada livro pertence a um escritor. O escritor autenticado é associado automaticamente à publicação; o BackOffice informa o `IDUsuario` do escritor.
+- Cada livro pertence a um escritor. O escritor autenticado é associado automaticamente à publicação; o BackOffice informa o `id_usuario` do escritor.
 - Nome, descrição e no mínimo três imagens são obrigatórios. As imagens também são verificadas quanto à existência e ao formato permitido antes de serem vinculadas ao livro.
 - Livros indisponíveis não aparecem no catálogo público e não podem ser adicionados aos favoritos.
 - Um escritor não pode editar livros de outro escritor; tentativas são respondidas com `403`.
@@ -63,21 +63,20 @@ Os modelos SQLAlchemy estão em [`app/models/`](./app/models/). As entidades rep
 | --- | --- |
 | `User` / `Usuario` | Dados da conta, perfil, estado ativo e hash da senha. |
 | `Book` / `Livro` | Título, descrição, disponibilidade, escritor autor e datas. |
-| `BookImage` / `ImagemLivro` | Caminho e ordem de cada imagem associada a um livro. |
+| `BookImage` / `ImagemLivro` | `caminho` e `ordem` de cada imagem associada a um livro. |
 | `Favorite` / `Favorito` | Associação entre leitor e livro favorito. |
 
-As classes Python usam nomes em inglês; nomes do esquema, campos das respostas e propriedades JSON seguem a convenção em português do teste. Favoritos usam chave composta por `IDUsuario` e `IDLivro`, impedindo associações duplicadas.
+As classes Python usam nomes em inglês e os atributos ORM internos usam `snake_case`; tabelas e colunas SQL seguem `PascalCase` conforme os arquivos em `database/migrations/`. Requisições JSON aceitam `PascalCase` e `snake_case`, enquanto respostas usam `snake_case`. Favoritos usam chave composta por `IDUsuario` e `IDLivro`, impedindo associações duplicadas.
 
 ## 4. Banco de dados
 
 A conexão, sessão e configuração do SQLAlchemy ficam em [`app/database/base.py`](./app/database/base.py).
 
-- **SQLite:** banco padrão para execução local, no arquivo `backend/database/app.db`.
-- **PostgreSQL:** utilizado pela configuração Docker Compose.
-- **Testes:** usam um SQLite temporário por padrão. `TEST_DATABASE_URL` permite indicar outro banco; nesse caso, deve ser uma base descartável, pois os testes recriam suas tabelas.
-- **Inicialização do esquema:** `Base.metadata.create_all()` é executado no início da aplicação.
-- **Migrações:** ainda não há migrações versionadas.
-- **Imagens:** o banco guarda somente o caminho e a ordem; os bytes ficam no sistema de arquivos (detalhado na próxima seção).
+- **PostgreSQL:** único banco suportado; `library` é usado pela aplicação.
+- **Testes:** executam exclusivamente em `library_test`. O `conftest` recusa URLs que não sejam PostgreSQL ou que apontem para outro nome de banco.
+- **Inicialização do esquema:** bancos vazios são criados pelos arquivos SQL versionados; bancos existentes passam pela migração de compatibilidade e pelo `Base.metadata.create_all()` uma única vez.
+- **Migrações:** `schema_migrations` registra os arquivos SQL aplicados. `schema.py` é usado somente para migrar bancos anteriores ao esquema atual; novas mudanças devem ser adicionadas como novos arquivos SQL numerados.
+- **Imagens:** o banco guarda somente `caminho` e `ordem`; os bytes ficam no sistema de arquivos (detalhado na próxima seção).
 
 ## 5. Upload e armazenamento de imagens
 
@@ -86,7 +85,7 @@ O fluxo é dividido entre receber o arquivo e associar sua referência ao livro:
 1. Um escritor ou usuário BackOffice envia de 3 a 10 arquivos multipart no campo `files` para `POST /api/books/images`.
 2. O backend valida o conteúdo real com Pillow, aceita **JPEG, PNG e WebP**, rejeita formatos não permitidos e imagens inválidas/animadas, normaliza os arquivos e gera nomes aleatórios.
 3. Os arquivos são gravados no diretório `UPLOAD_DIR`; a API devolve referências como `/media/<arquivo>` e a ordem de cada imagem.
-4. O cliente envia essas referências no campo `Imagens` ao criar ou atualizar o livro.
+4. O cliente envia essas referências no campo `imagens` ao criar ou atualizar o livro.
 5. Antes de salvar a publicação, a API verifica que cada caminho está dentro do armazenamento, existe como arquivo e usa uma extensão permitida. Referências ausentes ou externas são rejeitadas com `422`.
 6. Os arquivos são servidos publicamente em `/media`; isso permite que o catálogo carregue as imagens sem autenticação.
 
@@ -98,7 +97,7 @@ O fluxo é dividido entre receber o arquivo e associar sua referência ao livro:
 | Docker Compose | `/app/uploads`, persistido no volume `book_images_data`. |
 | URL servida pela API | `http://127.0.0.1:8000/media/<arquivo>` em desenvolvimento local. |
 
-Cada imagem pode ter até 10 MiB; o lote tem limite de 30 MiB, 25 megapixels por imagem e 50 megapixels no total. O caminho e a ordem são persistidos na tabela `imagens_livro`; o conteúdo binário não é armazenado no banco. Arquivos órfãos ou substituídos não são removidos automaticamente nesta etapa.
+Cada imagem pode ter até 10 MiB; o lote tem limite de 30 MiB, 25 megapixels por imagem e 50 megapixels no total. O caminho e a ordem são persistidos na tabela `ImagemLivro`; o conteúdo binário não é armazenado no banco. Arquivos órfãos ou substituídos não são removidos automaticamente nesta etapa.
 
 O serviço de armazenamento e validação está em [`app/services/image_storage.py`](./app/services/image_storage.py); a rota de upload e as operações de criação/edição ficam em [`app/routers/book_router.py`](./app/routers/book_router.py).
 
@@ -147,7 +146,7 @@ As variáveis de ambiente e os exemplos de chamadas estão no [README do backend
 ## 9. Histórico de implementação
 
 1. **Requisitos e modelagem:** funcionalidades organizadas em usuários/perfis, livros, imagens e favoritos.
-2. **Persistência:** conexão SQLAlchemy configurada para SQLite local e PostgreSQL no Compose.
+2. **Persistência:** conexão SQLAlchemy exclusiva para PostgreSQL, com bancos separados para a aplicação (`library`) e testes (`library_test`).
 3. **Autenticação e administração:** cadastro de leitores, JWT, hash bcrypt, autorização por perfil, criação de escritores pelo BackOffice e seed idempotente.
 4. **Livros e catálogo:** cadastro e edição, controle de autoria/disponibilidade, filtros, paginação, autocomplete e listagem de obras próprias.
 5. **Favoritos:** inclusão, listagem e remoção com chave composta para evitar duplicidades.
@@ -158,6 +157,6 @@ As variáveis de ambiente e os exemplos de chamadas estão no [README do backend
 ## 10. Limites e próximos passos
 
 - A integração do frontend com o upload permanece separada; a API já fornece os caminhos necessários para essa integração.
-- Não há migrações versionadas. Mudanças futuras de esquema devem considerar adicionar uma ferramenta de migração antes de atualizar bancos persistentes.
+- A migração Python em `schema.py` cobre a transição de esquemas antigos; mudanças futuras devem ser adicionadas como arquivos SQL incrementais em `database/migrations/`.
 - O armazenamento local é adequado para desenvolvimento e uma instância. Múltiplas instâncias precisam compartilhar os arquivos ou migrar para armazenamento de objetos.
 - A API publica OpenAPI/Swagger e ReDoc; não gera um documento PDF formal do projeto.

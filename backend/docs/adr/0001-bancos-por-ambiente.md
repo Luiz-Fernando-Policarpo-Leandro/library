@@ -1,6 +1,6 @@
 # ADR 0001: bancos por ambiente
 
-- **Status:** Aceita
+- **Status:** Substituída pela [ADR 0004](./0004-postgresql-only.md)
 - **Registrada em:** 2026-12-05 (documentação retrospectiva)
 
 ## Contexto

@@ -6,6 +6,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.database.base import Base, engine
+from app.database.schema import migrate_legacy_schema
+from app.database.sql_migrations import (
+    mark_schema_compatibility_complete,
+    run_sql_migrations,
+)
 from app.database.seed import seed_admin
 from app.routers import auth_router, book_router, favorite_router, user_router
 from app.services.image_storage import UPLOAD_DIR
@@ -13,7 +18,11 @@ from app.services.image_storage import UPLOAD_DIR
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    Base.metadata.create_all(bind=engine)
+    if run_sql_migrations(engine):
+        migrate_legacy_schema(engine)
+        Base.metadata.create_all(bind=engine)
+        mark_schema_compatibility_complete(engine)
+        run_sql_migrations(engine)
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     seed_admin()
     yield

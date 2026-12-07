@@ -4,6 +4,9 @@ __pycache__
 *.py[cod]
 .pytest_cache
 .git
-database
+database/*
+!database/migrations/
+database/migrations/*
+!database/migrations/*.sql
 tests
 uploads
