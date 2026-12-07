@@ -44,6 +44,7 @@ input:focus-visible {
   width: min(1120px, calc(100% - 40px));
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   margin: 0 auto;
 }
 
@@ -63,8 +64,42 @@ input:focus-visible {
 }
 
 .main-nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
   color: var(--green);
   font-size: 13px;
+}
+
+.profile-area {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.profile-identity {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+
+.profile-name {
+  color: var(--ink);
+  font-weight: bold;
+}
+
+.profile-role {
+  color: var(--green-dark);
+  font-size: 11px;
+}
+
+.logout-button {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  cursor: pointer;
+  font-size: inherit;
 }
 
 main {
@@ -100,6 +135,20 @@ main {
 }
 
 @media (max-width: 600px) {
+  .header-inner {
+    gap: 12px;
+  }
+
+  .main-nav {
+    gap: 10px;
+  }
+
+  .profile-area {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 5px 8px;
+  }
+
   .footer-inner {
     min-height: 64px;
     flex-direction: column;

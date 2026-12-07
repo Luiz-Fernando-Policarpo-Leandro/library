@@ -5,7 +5,17 @@
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
         >Catálogo</a
       >
-      <a routerLink="/login" routerLinkActive="active">Entrar</a>
+      @if (auth.currentUser(); as user) {
+        <div class="profile-area" aria-label="Perfil do usuário">
+          <div class="profile-identity">
+            <span class="profile-name">{{ user.nome }}</span>
+            <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
+          </div>
+          <a routerLink="/perfil" routerLinkActive="active">Meu perfil</a>
+        </div>
+      } @else {
+        <a routerLink="/login" routerLinkActive="active">Entrar</a>
+      }
     </nav>
   </div>
 </header>
