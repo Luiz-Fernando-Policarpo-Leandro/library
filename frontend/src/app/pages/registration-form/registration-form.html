@@ -1,0 +1,71 @@
+<section class="registration-page" aria-labelledby="registration-title">
+  <form class="registration-form" [formGroup]="form" (ngSubmit)="submit()">
+    <h1 id="registration-title">
+      {{ role === 'ESCRITOR' ? 'Cadastrar escritor' : 'Criar conta de leitor' }}
+    </h1>
+    <p>
+      {{
+        role === 'ESCRITOR'
+          ? 'Cadastre os dados de acesso do novo escritor.'
+          : 'Preencha seus dados para favoritar livros e acompanhar suas leituras.'
+      }}
+    </p>
+
+    <label for="register-name">Nome</label>
+    <input id="register-name" formControlName="nome" autocomplete="name" maxlength="150" />
+    @if (form.controls.nome.touched && form.controls.nome.invalid) {
+      <small class="field-error">Informe seu nome.</small>
+    }
+
+    <label for="register-email">E-mail</label>
+    <input
+      id="register-email"
+      type="email"
+      formControlName="email"
+      autocomplete="email"
+      maxlength="255"
+    />
+    @if (form.controls.email.touched && form.controls.email.invalid) {
+      <small class="field-error">Informe um e-mail válido.</small>
+    }
+
+    <label for="register-login">Login</label>
+    <input
+      id="register-login"
+      formControlName="login"
+      autocomplete="username"
+      minlength="3"
+      maxlength="100"
+    />
+    @if (form.controls.login.touched && form.controls.login.invalid) {
+      <small class="field-error">O login deve ter ao menos 3 caracteres.</small>
+    }
+
+    <label for="register-password">Senha</label>
+    <input
+      id="register-password"
+      type="password"
+      formControlName="senha"
+      autocomplete="new-password"
+      minlength="6"
+      maxlength="128"
+    />
+    @if (form.controls.senha.touched && form.controls.senha.invalid) {
+      <small class="field-error">A senha deve ter ao menos 6 caracteres.</small>
+    }
+
+    @if (errorMessage()) {
+      <p class="form-error" role="alert">{{ errorMessage() }}</p>
+    }
+    @if (successMessage()) {
+      <p class="form-success" role="status">{{ successMessage() }}</p>
+    }
+
+    <button type="submit" [disabled]="submitting()">
+      {{ submitting() ? 'Salvando...' : 'Cadastrar' }}
+    </button>
+    @if (role === 'LEITOR') {
+      <a routerLink="/login">Já tenho uma conta</a>
+    }
+  </form>
+</section>

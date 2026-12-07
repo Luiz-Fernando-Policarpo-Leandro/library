@@ -1,0 +1,63 @@
+<section class="users-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Administração</p>
+      <h1>Gestão de usuários</h1>
+      <p>Consulte leitores e escritores e promova leitores a escritores.</p>
+    </div>
+    <div class="page-actions">
+      <a class="secondary-link" routerLink="/backoffice/escritores/novo">Cadastrar escritor</a>
+      <a class="primary-link" routerLink="/backoffice/livros">Publicações</a>
+    </div>
+  </header>
+
+  @if (message()) {
+    <p class="feedback" role="status">{{ message() }}</p>
+  }
+  @if (loading()) {
+    <p class="state-message" role="status">Carregando usuários...</p>
+  } @else if (hasError()) {
+    <p class="state-message error" role="alert">Não foi possível carregar os usuários.</p>
+  } @else if (!users().length) {
+    <p class="state-message">Nenhum usuário cadastrado.</p>
+  } @else {
+    <div class="user-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>E-mail</th>
+            <th>Login</th>
+            <th>Perfil</th>
+            <th>Situação</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id_usuario) {
+            <tr>
+              <td>{{ user.nome }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.login }}</td>
+              <td>{{ roleLabel(user.perfil) }}</td>
+              <td>{{ user.ativo ? 'Ativo' : 'Inativo' }}</td>
+              <td>
+                @if (user.perfil === 'LEITOR') {
+                  <button
+                    type="button"
+                    [disabled]="busyUserId() !== null || !user.ativo"
+                    (click)="promote(user)"
+                  >
+                    {{ busyUserId() === user.id_usuario ? 'Promovendo...' : 'Promover' }}
+                  </button>
+                } @else {
+                  <span>—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

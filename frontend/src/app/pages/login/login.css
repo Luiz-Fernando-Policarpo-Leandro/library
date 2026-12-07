@@ -55,6 +55,11 @@
   opacity: 0.7;
 }
 
+.login-form .register-link {
+  color: var(--green);
+  font-size: 13px;
+}
+
 .login-form .login-error {
   margin: 0;
   color: #a12622;

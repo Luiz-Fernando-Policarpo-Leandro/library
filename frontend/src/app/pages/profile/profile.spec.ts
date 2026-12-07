@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal, WritableSignal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { AuthenticatedUser, AuthService } from '../../auth.service';
 import { Profile } from './profile';
 
@@ -18,7 +19,7 @@ describe('Profile', () => {
       perfil: 'LEITOR',
       ativo: true,
     });
-    logout = vi.fn();
+    logout = vi.fn(() => of(void 0));
 
     await TestBed.configureTestingModule({
       imports: [Profile],

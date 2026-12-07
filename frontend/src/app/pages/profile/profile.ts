@@ -10,6 +10,7 @@ import { AuthService, UserRole } from '../../auth.service';
 })
 export class Profile {
   readonly auth = inject(AuthService);
+  logoutError = '';
   private readonly router = inject(Router);
 
   roleLabel(role: UserRole): string {
@@ -22,7 +23,12 @@ export class Profile {
   }
 
   logout(): void {
-    this.auth.logout();
-    void this.router.navigateByUrl('/login');
+    this.logoutError = '';
+    this.auth.logout().subscribe({
+      next: () => void this.router.navigateByUrl('/login'),
+      error: () => {
+        this.logoutError = 'Não foi possível encerrar a sessão. Tente novamente.';
+      },
+    });
   }
 }

@@ -1,0 +1,90 @@
+<section class="book-form-page">
+  <button type="button" class="back-link" [disabled]="submitting()" (click)="backToList()">← Voltar à lista</button>
+  <div class="form-card">
+    <header>
+      <p class="eyebrow">{{ isBackoffice ? 'BackOffice' : 'Área do escritor' }}</p>
+      <h1>{{ editing ? 'Editar publicação' : 'Cadastrar livro' }}</h1>
+      <p>Preencha os dados e inclua pelo menos três imagens.</p>
+    </header>
+
+    @if (loading()) {
+      <p role="status">Carregando publicação...</p>
+    } @else {
+      @if (originalBook(); as book) {
+        <p class="owner-line">Escritor responsável: <strong>{{ book.autor.nome }}</strong></p>
+      }
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <label for="book-name">Nome</label>
+        <input id="book-name" formControlName="nome" maxlength="150" />
+        @if (form.controls.nome.touched && form.controls.nome.invalid) {
+          <small class="field-error">Informe um nome com até 150 caracteres.</small>
+        }
+
+        <label for="book-description">Descrição</label>
+        <textarea id="book-description" formControlName="descricao" rows="5"></textarea>
+        @if (form.controls.descricao.touched && form.controls.descricao.invalid) {
+          <small class="field-error">Informe a descrição do livro.</small>
+        }
+
+        @if (isBackoffice && !editing) {
+          <label for="book-author">Escritor responsável</label>
+          <select id="book-author" formControlName="id_usuario">
+            <option [ngValue]="null">Selecione um escritor</option>
+            @for (writer of writers(); track writer.id_usuario) {
+              <option [ngValue]="writer.id_usuario">{{ writer.nome }}</option>
+            }
+          </select>
+          @if (!writers().length) {
+            <small class="field-error">Cadastre um escritor ativo antes de publicar.</small>
+          }
+        }
+
+        <label class="availability-control">
+          <input type="checkbox" formControlName="disponivel" />
+          Disponível no catálogo
+        </label>
+
+        <label for="book-images">Imagens (JPEG, PNG ou WebP)</label>
+        <input
+          id="book-images"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          [disabled]="submitting()"
+          (change)="selectImages($event)"
+        />
+        <p class="image-count">{{ images().length }} imagem(ns); mínimo: 3.</p>
+
+        @if (images().length) {
+          <ol class="image-list">
+            @for (image of images(); track image.key; let index = $index) {
+              <li>
+                <img [src]="image.previewUrl" [alt]="'Prévia da imagem ' + (index + 1)" (error)="imageFailed($event)" />
+                <span>Imagem {{ index + 1 }}</span>
+                <button type="button" [disabled]="submitting() || index === 0" (click)="moveImage(index, -1)" [attr.aria-label]="'Mover imagem ' + (index + 1) + ' para cima'">↑</button>
+                <button type="button" [disabled]="submitting() || index === images().length - 1" (click)="moveImage(index, 1)" [attr.aria-label]="'Mover imagem ' + (index + 1) + ' para baixo'">↓</button>
+                <button type="button" class="remove-image" [disabled]="submitting()" (click)="removeImage(index)">Remover</button>
+              </li>
+            }
+          </ol>
+        }
+
+        @if (errorMessage()) {
+          <p class="form-error" role="alert">{{ errorMessage() }}</p>
+        }
+        @if (successMessage()) {
+          <p class="form-success" role="status">{{ successMessage() }}</p>
+        }
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="submitting() || (isBackoffice && !editing && !writers().length)">
+            {{ submitting() ? 'Salvando...' : editing ? 'Salvar alterações' : 'Criar livro' }}
+          </button>
+          @if (originalBook(); as book) {
+            <a class="secondary-link" [routerLink]="['/livros', book.id_livro]">Ver detalhes</a>
+          }
+        </div>
+      </form>
+    }
+  </div>
+</section>

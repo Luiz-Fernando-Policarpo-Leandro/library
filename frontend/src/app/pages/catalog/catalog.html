@@ -32,11 +32,11 @@
           }
           @if (suggestions().length) {
             <ul class="suggestion-list" role="listbox" aria-label="Sugestões de livros">
-              @for (suggestion of suggestions(); track suggestion.IDLivro) {
+              @for (suggestion of suggestions(); track suggestion.id_livro) {
                 <li role="option" [attr.aria-selected]="false">
-                  <button type="button" (click)="selectSuggestion(suggestion.IDLivro)">
-                    <span class="suggestion-book">{{ suggestion.Nome }}</span>
-                    <span class="suggestion-author">{{ suggestion.Autor }}</span>
+                  <button type="button" (click)="selectSuggestion(suggestion.id_livro)">
+                    <span class="suggestion-book">{{ suggestion.nome }}</span>
+                    <span class="suggestion-author">{{ suggestion.autor }}</span>
                   </button>
                 </li>
               }
@@ -82,23 +82,23 @@
         </div>
       } @else {
         <div class="book-grid">
-          @for (book of books(); track book.IDLivro; let index = $index) {
-            <a class="book-card" [routerLink]="['/livros', book.IDLivro]">
+          @for (book of books(); track book.id_livro; let index = $index) {
+            <a class="book-card" [routerLink]="['/livros', book.id_livro]">
               <div class="book-cover" [class]="'book-cover cover-tone-' + (index % 5)">
-                <span class="cover-monogram" aria-hidden="true">{{ book.Nome.slice(0, 1) }}</span>
-                @if (book.Imagens.length) {
+                <span class="cover-monogram" aria-hidden="true">{{ book.nome.slice(0, 1) }}</span>
+                @if (book.imagens.length) {
                   <img
                     class="cover-image"
-                    [src]="imageUrl(book.Imagens[0].Caminho)"
-                    [alt]="'Capa de ' + book.Nome"
+                    [src]="imageUrl(book.imagens[0].caminho)"
+                    [alt]="'Capa de ' + book.nome"
                     loading="lazy"
                     (error)="imageFailed($event)"
                   />
                 }
               </div>
               <div class="book-card-copy">
-                <span class="book-author">{{ book.Autor.Nome }}</span>
-                <h3>{{ book.Nome }}</h3>
+                <span class="book-author">{{ book.autor.nome }}</span>
+                <h3>{{ book.nome }}</h3>
               </div>
             </a>
           }

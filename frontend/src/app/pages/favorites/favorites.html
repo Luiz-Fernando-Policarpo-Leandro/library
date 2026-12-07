@@ -1,0 +1,36 @@
+<section class="favorites-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Área do leitor</p>
+      <h1>Meus favoritos</h1>
+      <p>Livros disponíveis que você guardou para ler depois.</p>
+    </div>
+    <a class="secondary-link" routerLink="/">Explorar catálogo</a>
+  </header>
+
+  @if (feedback()) {
+    <p class="feedback" role="status">{{ feedback() }}</p>
+  }
+  @if (loading()) {
+    <p class="state-message" role="status">Carregando favoritos...</p>
+  } @else if (hasError()) {
+    <p class="state-message error" role="alert">Não foi possível carregar seus favoritos.</p>
+  } @else if (!books().length) {
+    <div class="state-message">
+      <h2>Você ainda não favoritou livros</h2>
+      <p>Visite o catálogo para encontrar sua próxima leitura.</p>
+      <a class="primary-link" routerLink="/">Ver catálogo</a>
+    </div>
+  } @else {
+    <div class="book-list">
+      @for (book of books(); track book.id_livro) {
+        <app-book-card
+          [book]="book"
+          mode="favorite"
+          [busy]="removingId() === book.id_livro"
+          (removeFavorite)="remove($event)"
+        />
+      }
+    </div>
+  }
+</section>

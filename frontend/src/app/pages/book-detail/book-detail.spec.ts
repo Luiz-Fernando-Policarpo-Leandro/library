@@ -1,20 +1,23 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
+import { AuthService } from '../../auth.service';
 import { Book, BookApi } from '../../book-api';
+import { FavoritesApi } from '../../favorites-api';
 import { BookDetail } from './book-detail';
 
 describe('BookDetail', () => {
   let fixture: ComponentFixture<BookDetail>;
   const book: Book = {
-    IDLivro: 42,
-    Nome: 'Dom Casmurro',
-    Descricao: 'Um romance de Machado de Assis.',
-    Disponivel: true,
-    Autor: { IDUsuario: 2, Nome: 'Machado de Assis' },
-    Imagens: [],
-    CriadoEm: '2026-01-01T00:00:00Z',
-    AtualizadoEm: '2026-01-01T00:00:00Z',
+    id_livro: 42,
+    nome: 'Dom Casmurro',
+    descricao: 'Um romance de Machado de Assis.',
+    disponivel: true,
+    autor: { id_usuario: 2, nome: 'Machado de Assis' },
+    imagens: [],
+    criado_em: '2026-01-01T00:00:00Z',
+    atualizado_em: '2026-01-01T00:00:00Z',
   };
 
   beforeEach(async () => {
@@ -33,6 +36,8 @@ describe('BookDetail', () => {
             imageUrl: vi.fn((path: string) => path),
           },
         },
+        { provide: FavoritesApi, useValue: { add: vi.fn(() => of(void 0)) } },
+        { provide: AuthService, useValue: { currentUser: signal(null) } },
       ],
     }).compileComponents();
 

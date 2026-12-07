@@ -98,7 +98,6 @@ export class Catalog implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (result) => {
-          this.api.rememberBooks(result.items);
           this.books.set(result.items);
           this.total.set(result.total);
           this.page.set(result.page);

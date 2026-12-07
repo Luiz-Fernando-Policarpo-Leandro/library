@@ -7,14 +7,14 @@ import { Catalog } from './catalog';
 describe('Catalog', () => {
   let fixture: ComponentFixture<Catalog>;
   const book: Book = {
-    IDLivro: 1,
-    Nome: 'Dom Casmurro',
-    Descricao: 'Um romance.',
-    Disponivel: true,
-    Autor: { IDUsuario: 2, Nome: 'Machado de Assis' },
-    Imagens: [],
-    CriadoEm: '2026-01-01T00:00:00Z',
-    AtualizadoEm: '2026-01-01T00:00:00Z',
+    id_livro: 1,
+    nome: 'Dom Casmurro',
+    descricao: 'Um romance.',
+    disponivel: true,
+    autor: { id_usuario: 2, nome: 'Machado de Assis' },
+    imagens: [],
+    criado_em: '2026-01-01T00:00:00Z',
+    atualizado_em: '2026-01-01T00:00:00Z',
   };
   const response: BookListResponse = { items: [book], total: 1, page: 1, size: 12 };
 
@@ -28,7 +28,6 @@ describe('Catalog', () => {
           useValue: {
             getCatalog: vi.fn(() => of(response)),
             getSuggestions: vi.fn(() => of([])),
-            rememberBooks: vi.fn(),
             imageUrl: vi.fn((path: string) => path),
           },
         },

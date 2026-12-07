@@ -33,7 +33,20 @@
       <div class="profile-actions">
         <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
         <button type="button" class="logout-button" (click)="logout()">Sair</button>
+        @if (user.perfil === 'LEITOR') {
+          <a class="detail-button" routerLink="/favoritos">Meus favoritos</a>
+        } @else if (user.perfil === 'ESCRITOR') {
+          <a class="detail-button" routerLink="/meus-livros">Meus livros</a>
+          <a class="detail-button" routerLink="/livros/novo">Criar livro</a>
+        } @else {
+          <a class="detail-button" routerLink="/backoffice/livros">Gerir publicações</a>
+          <a class="detail-button" routerLink="/backoffice/usuarios">Gerir usuários</a>
+          <a class="detail-button" routerLink="/backoffice/escritores/novo">Cadastrar escritor</a>
+        }
       </div>
+      @if (logoutError) {
+        <p role="alert">{{ logoutError }}</p>
+      }
     </article>
   } @else {
     <div class="profile-card profile-empty">
