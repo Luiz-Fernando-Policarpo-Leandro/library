@@ -1,0 +1,36 @@
+<section class="login-page" aria-labelledby="login-title">
+  <form class="login-form" (ngSubmit)="submit()">
+    <h1 id="login-title">Boas-vindas de volta</h1>
+    <p>Acesse sua conta para continuar.</p>
+
+    <label for="username">Login</label>
+    <input
+      type="text"
+      id="username"
+      name="username"
+      [(ngModel)]="username"
+      placeholder="Digite seu login"
+      autocomplete="username"
+      required
+    />
+
+    <label for="password">Senha</label>
+    <input
+      type="password"
+      id="password"
+      name="password"
+      [(ngModel)]="password"
+      placeholder="Digite sua senha"
+      autocomplete="current-password"
+      required
+    />
+
+    @if (errorMessage) {
+      <p class="login-error" role="alert">{{ errorMessage }}</p>
+    }
+
+    <button type="submit" [disabled]="isSubmitting">
+      {{ isSubmitting ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+</section>

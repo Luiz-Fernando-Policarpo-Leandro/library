@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
+import { environment } from '../environments/environment';
 
 export interface BookImage {
   IDImagemLivro: number;
@@ -42,8 +43,7 @@ export interface CatalogFilters {
   size?: number;
 }
 
-const API_ROOT = 'http://localhost:8000';
-const API_URL = `${API_ROOT}/api`;
+const API_URL = `${environment.apiUrl}/api`;
 const PAGE_SIZE = 100;
 
 @Injectable({ providedIn: 'root' })
@@ -93,6 +93,6 @@ export class BookApi {
   }
 
   imageUrl(path: string): string {
-    return path.startsWith('http') ? path : `${API_ROOT}${path}`;
+    return path.startsWith('http') ? path : `${environment.apiUrl}${path}`;
   }
 }
