@@ -75,6 +75,13 @@ def test_register_reader_and_unique_login():
         "/api/auth/register",
         json={**payload, "login": "other"},
     ).status_code == 409
+    login_response = client.post(
+        "/api/auth/login",
+        json={"login": "leitor", "senha": "Senha123"},
+    )
+    assert login_response.status_code == 200
+    assert login_response.json()["nome"] == "Leitor"
+    assert login_response.json()["perfil"] == "LEITOR"
     uppercase_response = client.post(
         "/api/auth/register",
         json={"Nome": "Uppercase", "Email": "upper@example.com", "Login": "upper", "Senha": "Senha123"},

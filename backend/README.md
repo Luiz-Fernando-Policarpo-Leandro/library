@@ -125,6 +125,7 @@ As rotas da API começam com `/api`. Endpoints protegidos exigem o cabeçalho `A
 
 O cadastro público cria usuários com perfil `LEITOR`; a criação de escritores é restrita ao BackOffice. O BackOffice também pode publicar livros para um escritor ativo, informando `id_usuario` ou `IDUsuario` no corpo da requisição. Escritores publicam para si mesmos.
 
+
 As requisições JSON aceitam campos em `snake_case` e `PascalCase`; as respostas continuam em `snake_case`. No banco, tabelas e colunas seguem `PascalCase`, conforme o modelo do desafio. Não existe rota para promover um leitor existente a escritor; essa alteração exige uma nova operação administrativa ou atualização controlada no banco.
 
 ## Testes
