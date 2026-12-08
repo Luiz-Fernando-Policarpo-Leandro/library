@@ -45,9 +45,9 @@ Durante o `lifespan`, a aplicação aplica os arquivos SQL de `database/migratio
 
 ## Autenticação e sessão
 
-O login produz um JWT bearer assinado com HS256 e validade de oito horas. A senha é preparada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt com custo 12. `SECRET_KEY` assina e valida os tokens JWT.
+O login cria um JWT assinado com HS256, validade de oito horas, e o envia em um cookie HttpOnly persistente. O Angular recupera a sessão por `/api/auth/me`; o JavaScript não lê nem armazena o token. O logout remove o cookie, sem revogar um token copiado antes da expiração. Não há refresh token. A senha é preparada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt com custo 12. `SECRET_KEY` assina e valida os tokens JWT.
 
-Em cada requisição protegida, o backend valida o token e carrega novamente o usuário do banco; portanto, estado ativo e perfil são consultados no servidor e alterações de perfil ou desativação têm efeito imediato. A aplicação não mantém sessão web por cookie nem token de renovação.
+Em cada requisição protegida, o backend valida a assinatura e expiração e carrega novamente o usuário do banco; portanto, estado ativo e perfil são consultados no servidor e alterações de perfil ou desativação têm efeito imediato. CORS permite apenas origens explicitamente configuradas. Requisições de escrita autenticadas por cookie validam também o cabeçalho `Origin`, além da política `SameSite`.
 
 ## Limitações conhecidas
 

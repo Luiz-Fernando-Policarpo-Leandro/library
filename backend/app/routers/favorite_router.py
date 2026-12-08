@@ -20,7 +20,8 @@ def list_favorites(db: Session = Depends(get_db), current: User = Depends(get_cu
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem gerenciar favoritos")
     favorites = db.scalars(
         select(Favorite)
-        .where(Favorite.id_usuario == current.id_usuario)
+        .join(Favorite.livro)
+        .where(Favorite.id_usuario == current.id_usuario, Book.disponivel.is_(True))
         .options(
             selectinload(Favorite.livro).selectinload(Book.autor),
             selectinload(Favorite.livro).selectinload(Book.imagens),
@@ -36,7 +37,9 @@ def add_favorite(book_id: int, db: Session = Depends(get_db),
     if current.perfil != UserRole.READER:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem favoritar")
     book = db.scalar(
-        select(Book).where(Book.id_livro == book_id, Book.disponivel.is_(True))
+        select(Book)
+        .where(Book.id_livro == book_id, Book.disponivel.is_(True))
+        .with_for_update()
     )
     if book is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Livro disponivel nao encontrado")

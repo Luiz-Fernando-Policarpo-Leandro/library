@@ -12,6 +12,7 @@ from app.database.sql_migrations import (
     run_sql_migrations,
 )
 from app.database.seed import seed_admin
+from app.core.security import AUTH_ALLOWED_ORIGINS
 from app.routers import auth_router, book_router, favorite_router, user_router
 from app.services.image_storage import UPLOAD_DIR
 
@@ -36,15 +37,16 @@ app = FastAPI(
 )
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:4200"],
+    allow_origins=list(AUTH_ALLOWED_ORIGINS),
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 
 app.include_router(auth_router.router)
 app.include_router(user_router.router)
+app.include_router(user_router.users_router)
 app.include_router(book_router.router)
 app.include_router(favorite_router.router)
 app.mount("/media", StaticFiles(directory=str(UPLOAD_DIR), check_dir=False), name="media")

@@ -21,26 +21,37 @@ Detalhes de parâmetros e limites estão na [referência](./referencia-api.md#ca
 ## Adicionar ou remover um favorito
 
 1. Cadastre um leitor em `POST /api/auth/register` ou autentique um leitor existente em `POST /api/auth/login`.
-2. Envie `Authorization: Bearer SEU_TOKEN_LEITOR`.
+2. Salve o cookie da resposta de login em um cookie jar local (o JWT não é retornado no corpo):
+
+   ```bash
+   curl -c /tmp/entrelinhas-cookies.txt \
+     -H "Content-Type: application/json" \
+     -d '{"login":"SEU_LOGIN","senha":"SUA_SENHA"}' \
+     http://127.0.0.1:8000/api/auth/login
+   ```
+
+   Nas operações abaixo, envie o cookie jar e a origem local autorizada. O arquivo contém credenciais de sessão: não o compartilhe nem o adicione ao Git.
 3. Adicione um livro disponível:
 
    ```bash
    curl -X PUT http://127.0.0.1:8000/api/favorites/ID_DO_LIVRO \
-     -H "Authorization: Bearer SEU_TOKEN_LEITOR"
+     -H "Origin: http://localhost:4200" \
+     -b /tmp/entrelinhas-cookies.txt
    ```
 
 4. Consulte a lista pessoal:
 
    ```bash
    curl http://127.0.0.1:8000/api/favorites \
-     -H "Authorization: Bearer SEU_TOKEN_LEITOR"
+     -b /tmp/entrelinhas-cookies.txt
    ```
 
 5. Remova a associação:
 
    ```bash
    curl -X DELETE http://127.0.0.1:8000/api/favorites/ID_DO_LIVRO \
-     -H "Authorization: Bearer SEU_TOKEN_LEITOR"
+     -H "Origin: http://localhost:4200" \
+     -b /tmp/entrelinhas-cookies.txt
    ```
 
 Substitua `ID_DO_LIVRO` por um identificador existente. Somente leitores podem gerenciar favoritos.
