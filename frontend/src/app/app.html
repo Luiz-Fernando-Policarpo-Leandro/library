@@ -17,12 +17,16 @@
         </a>
       } @else {
         <a routerLink="/login" routerLinkActive="active">Entrar</a>
+        <a routerLink="/cadastro" routerLinkActive="active">Cadastre-se</a>
       }
     </nav>
   </div>
 </header>
 
 <main>
+  @if (auth.initializationError()) {
+    <p role="alert">Não foi possível verificar sua sessão. Algumas funções podem estar indisponíveis.</p>
+  }
   <router-outlet />
 </main>
 

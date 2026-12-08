@@ -13,7 +13,15 @@ describe('App', () => {
       imports: [App],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { currentUser, logout: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser,
+            initialized: signal(true),
+            initializationError: signal(false),
+            logout: vi.fn(),
+          },
+        },
       ],
     }).compileComponents();
   });
