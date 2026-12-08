@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Self
 
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, model_validator
 
 
 class ApiSchema(BaseModel):
@@ -40,6 +41,13 @@ class BookCreate(ApiSchema):
         validation_alias=AliasChoices("id_usuario", "IDUsuario"),
     )
 
+    @model_validator(mode="after")
+    def unique_image_orders(self) -> Self:
+        orders = [image.ordem for image in self.imagens]
+        if len(orders) != len(set(orders)):
+            raise ValueError("A ordem das imagens não pode se repetir")
+        return self
+
 
 class BookUpdate(ApiSchema):
     nome: str | None = Field(
@@ -62,6 +70,14 @@ class BookUpdate(ApiSchema):
         min_length=3,
         validation_alias=AliasChoices("imagens", "Imagens"),
     )
+
+    @model_validator(mode="after")
+    def unique_image_orders(self) -> Self:
+        if self.imagens is not None:
+            orders = [image.ordem for image in self.imagens]
+            if len(orders) != len(set(orders)):
+                raise ValueError("A ordem das imagens não pode se repetir")
+        return self
 
 
 class BookImageResponse(ApiSchema):

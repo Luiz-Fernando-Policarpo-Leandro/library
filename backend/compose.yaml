@@ -28,6 +28,9 @@ services:
       BACKOFFICE_EMAIL: ${BACKOFFICE_EMAIL:-admin@livros.local}
       BACKOFFICE_PASSWORD: ${BACKOFFICE_PASSWORD:-Admin123!}
       PASSWORD_PEPPER: ${PASSWORD_PEPPER:? PASSWORD_PEPPER não configurado}
+      AUTH_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS:-http://localhost:4200}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
     depends_on:
       db:
         condition: service_healthy

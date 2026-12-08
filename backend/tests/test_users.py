@@ -1,11 +1,14 @@
 from io import BytesIO
+from datetime import datetime, timedelta, timezone
 
 import pytest
+import jwt
 from sqlalchemy import text
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlalchemy.exc import IntegrityError
 
+from app.core.security import AUTH_COOKIE_SECURE, AUTH_COOKIE_SAMESITE, SECRET_KEY, hash_password
 from app.database.base import Base, engine, SessionLocal
 from app.database.seed import seed_admin
 from app.main import app
@@ -17,6 +20,7 @@ client = TestClient(app)
 
 
 def setup_function():
+    client.cookies.clear()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     seed_admin()
@@ -25,11 +29,16 @@ def setup_function():
 def login(login: str, password: str) -> str:
     response = client.post("/api/auth/login", json={"login": login, "senha": password})
     assert response.status_code == 200
-    return response.json()["access_token"]
+    token = response.cookies["access_token"]
+    client.cookies.clear()
+    return token
 
 
 def auth(token: str) -> dict[str, str]:
-    return {"Authorization": f"Bearer {token}"}
+    return {
+        "Cookie": f"access_token={token}",
+        "Origin": "http://localhost:4200",
+    }
 
 
 def image_upload_files(formats: tuple[str, ...]):
@@ -80,6 +89,8 @@ def test_register_reader_and_unique_login():
         json={"login": "leitor", "senha": "Senha123"},
     )
     assert login_response.status_code == 200
+    assert "access_token" not in login_response.json()
+    assert login_response.headers["set-cookie"].startswith("access_token=")
     assert login_response.json()["nome"] == "Leitor"
     assert login_response.json()["perfil"] == "LEITOR"
     assert login_response.json()["email"] == "leitor@example.com"
@@ -96,6 +107,302 @@ def test_register_reader_and_unique_login():
         "/api/auth/login",
         json={"Login": "upper", "Senha": "Senha123"},
     ).status_code == 200
+
+
+def test_cookie_session_me_and_logout():
+    client.post(
+        "/api/auth/register",
+        json={
+            "nome": "Sessao",
+            "email": "sessao@example.com",
+            "login": "sessao",
+            "senha": "Senha123",
+        },
+    )
+    login_response = client.post(
+        "/api/auth/login",
+        json={"login": "sessao", "senha": "Senha123"},
+    )
+    cookie = login_response.headers["set-cookie"].lower()
+    assert "httponly" in cookie
+    assert "max-age=28800" in cookie
+    assert "path=/api" in cookie
+    assert f"samesite={AUTH_COOKIE_SAMESITE}" in cookie
+    assert ("; secure" in cookie) is AUTH_COOKIE_SECURE
+    assert login_response.json() == {
+        "id_usuario": login_response.json()["id_usuario"],
+        "nome": "Sessao",
+        "email": "sessao@example.com",
+        "login": "sessao",
+        "perfil": "LEITOR",
+        "ativo": True,
+    }
+
+    session_cookie = login_response.cookies["access_token"]
+    me_response = client.get("/api/auth/me", headers={"Cookie": f"access_token={session_cookie}"})
+    assert me_response.status_code == 200
+    assert me_response.json()["login"] == "sessao"
+    client.cookies.clear()
+    assert client.get("/api/auth/me").status_code == 401
+
+    logout_response = client.post(
+        "/api/auth/logout",
+        headers=auth(session_cookie),
+    )
+    assert logout_response.status_code == 204
+    assert "max-age=0" in logout_response.headers["set-cookie"].lower()
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_me_rejects_invalid_and_expired_tokens():
+    expired = jwt.encode(
+        {
+            "sub": "1",
+            "exp": datetime.now(timezone.utc) - timedelta(seconds=1),
+        },
+        SECRET_KEY,
+        algorithm="HS256",
+    )
+    assert client.get(
+        "/api/auth/me",
+        headers={"Cookie": "access_token=invalid"},
+    ).status_code == 401
+    assert client.get(
+        "/api/auth/me",
+        headers={"Cookie": f"access_token={expired}"},
+    ).status_code == 401
+
+
+def test_cookie_authenticated_mutations_require_allowed_origin():
+    client.post(
+        "/api/auth/register",
+        json={
+            "nome": "CSRF",
+            "email": "csrf@example.com",
+            "login": "csrf",
+            "senha": "Senha123",
+        },
+    )
+    token = login("csrf", "Senha123")
+    response = client.put(
+        "/api/favorites/1",
+        headers={"Cookie": f"access_token={token}"},
+    )
+    assert response.status_code == 403
+    assert client.put(
+        "/api/favorites/1",
+        headers={
+            "Cookie": f"access_token={token}",
+            "Origin": "https://attacker.example",
+        },
+    ).status_code == 403
+    assert client.put("/api/favorites/1", headers=auth(token)).status_code != 403
+
+
+def test_cors_allows_configured_origin_with_credentials():
+    response = client.options(
+        "/api/auth/login",
+        headers={
+            "Origin": "http://localhost:4200",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:4200"
+    assert response.headers["access-control-allow-credentials"] == "true"
+
+
+def test_inactive_users_cannot_login_or_use_me():
+    with SessionLocal() as db:
+        db.add(
+            User(
+                nome="Inativo",
+                email="inativo@example.com",
+                login="inativo",
+                senha_hash=hash_password("Senha123"),
+                ativo=True,
+            )
+        )
+        db.commit()
+    session_token = login("inativo", "Senha123")
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.login == "inativo").one()
+        user.ativo = False
+        db.commit()
+    assert client.post(
+        "/api/auth/login",
+        json={"login": "inativo", "senha": "Senha123"},
+    ).status_code == 401
+    assert client.get(
+        "/api/auth/me",
+        headers={"Cookie": f"access_token={session_token}"},
+    ).status_code == 401
+
+
+def test_invalid_login_does_not_set_auth_cookie():
+    response = client.post(
+        "/api/auth/login",
+        json={"login": "missing", "senha": "incorrect"},
+    )
+    assert response.status_code == 401
+    assert "set-cookie" not in response.headers
+
+
+def test_backoffice_can_list_users_and_promote_readers():
+    reader = client.post(
+        "/api/auth/register",
+        json={
+            "nome": "Promovida",
+            "email": "promovida@example.com",
+            "login": "promovida",
+            "senha": "Senha123",
+        },
+    ).json()
+    backoffice_token = login("admin", "Admin123!")
+    reader_headers = auth(login("promovida", "Senha123"))
+
+    users_response = client.get(
+        "/api/backoffice/usuarios",
+        params={"perfil": "LEITOR"},
+        headers=auth(backoffice_token),
+    )
+    assert users_response.status_code == 200
+    assert [user["login"] for user in users_response.json()] == ["promovida"]
+    assert "senha_hash" not in users_response.json()[0]
+    assert client.get("/api/backoffice/usuarios", headers=reader_headers).status_code == 403
+
+    promoted = client.post(
+        f"/api/backoffice/usuarios/{reader['id_usuario']}/promover",
+        headers=auth(backoffice_token),
+    )
+    assert promoted.status_code == 200
+    assert promoted.json()["perfil"] == "ESCRITOR"
+    assert client.post(
+        f"/api/backoffice/usuarios/{reader['id_usuario']}/promover",
+        headers=auth(backoffice_token),
+    ).status_code == 409
+    assert client.post(
+        "/api/backoffice/usuarios/999999/promover",
+        headers=auth(backoffice_token),
+    ).status_code == 404
+
+
+def test_unpublishing_clears_favorites_and_enforces_visibility_by_role():
+    backoffice_token = login("admin", "Admin123!")
+    writer_response = client.post(
+        "/api/backoffice/escritores",
+        json={
+            "nome": "Autora",
+            "email": "autora@example.com",
+            "login": "autora",
+            "senha": "Senha123",
+        },
+        headers=auth(backoffice_token),
+    )
+    writer_id = writer_response.json()["id_usuario"]
+    writer_token = login("autora", "Senha123")
+    images = upload_book_images(writer_token)
+
+    created = client.post(
+        "/api/books",
+        json={
+            "nome": "Livro visível",
+            "descricao": "Descrição",
+            "imagens": images,
+        },
+        headers=auth(writer_token),
+    )
+    assert created.status_code == 201
+    book_id = created.json()["id_livro"]
+
+    other_writer_response = client.post(
+        "/api/backoffice/escritores",
+        json={
+            "nome": "Outro autor",
+            "email": "outro@example.com",
+            "login": "outro",
+            "senha": "Senha123",
+        },
+        headers=auth(backoffice_token),
+    )
+    assert other_writer_response.status_code == 201
+    other_writer_token = login("outro", "Senha123")
+
+    reader_payload = {
+        "nome": "Leitora",
+        "email": "leitora@example.com",
+        "login": "leitora",
+        "senha": "Senha123",
+    }
+    client.post("/api/auth/register", json=reader_payload)
+    reader_token = login("leitora", "Senha123")
+    reader_headers = auth(reader_token)
+    assert client.put(f"/api/favorites/{book_id}", headers=reader_headers).status_code == 204
+    assert len(client.get("/api/favorites", headers=reader_headers).json()) == 1
+
+    unpublished = client.patch(
+        f"/api/books/{book_id}",
+        json={"disponivel": False},
+        headers=auth(writer_token),
+    )
+    assert unpublished.status_code == 200
+    assert unpublished.json()["autor"]["id_usuario"] == writer_id
+    assert client.get("/api/favorites", headers=reader_headers).json() == []
+    assert client.put(f"/api/favorites/{book_id}", headers=reader_headers).status_code == 404
+    assert all(
+        item["id_livro"] != book_id
+        for item in client.get("/api/books").json()["items"]
+    )
+    assert client.get(f"/api/books/{book_id}").status_code == 404
+    assert client.get(f"/api/books/{book_id}", headers=auth(other_writer_token)).status_code == 404
+    assert client.get(f"/api/books/{book_id}", headers=auth(writer_token)).status_code == 200
+    assert client.get(f"/api/books/{book_id}", headers=auth(backoffice_token)).status_code == 200
+    mine = client.get("/api/books/mine", headers=auth(writer_token))
+    assert [book["id_livro"] for book in mine.json()] == [book_id]
+    assert client.patch(
+        f"/api/books/{book_id}",
+        json={"disponivel": True},
+        headers=auth(other_writer_token),
+    ).status_code == 403
+
+
+def test_writer_cannot_choose_another_owner_when_creating_books():
+    backoffice_token = login("admin", "Admin123!")
+    writer_response = client.post(
+        "/api/backoffice/escritores",
+        json={
+            "nome": "Escritor A",
+            "email": "escritor-a@example.com",
+            "login": "escritor-a",
+            "senha": "Senha123",
+        },
+        headers=auth(backoffice_token),
+    )
+    other_response = client.post(
+        "/api/backoffice/escritores",
+        json={
+            "nome": "Escritor B",
+            "email": "escritor-b@example.com",
+            "login": "escritor-b",
+            "senha": "Senha123",
+        },
+        headers=auth(backoffice_token),
+    )
+    writer_token = login("escritor-a", "Senha123")
+    images = upload_book_images(writer_token)
+    response = client.post(
+        "/api/books",
+        json={
+            "nome": "Publicação",
+            "descricao": "Descrição",
+            "imagens": images,
+            "id_usuario": other_response.json()["id_usuario"],
+        },
+        headers=auth(writer_token),
+    )
+    assert response.status_code == 403
+    assert writer_response.json()["id_usuario"] != other_response.json()["id_usuario"]
 
 
 def test_seed_admin_creates_missing_admin_and_is_idempotent(monkeypatch):
@@ -138,7 +445,7 @@ def test_app_lifespan_creates_tables_and_seeds_admin():
         )
 
     assert response.status_code == 200
-    assert response.json()["access_token"]
+    assert "access_token" not in response.json()
     with engine.connect() as connection:
         applied_migrations = set(
             connection.execute(
@@ -294,11 +601,13 @@ def test_upload_book_images_and_use_them_in_a_book():
         headers=auth(reader_token),
     ).status_code == 403
 
-    assert client.post(
+    one_image_upload = client.post(
         "/api/books/images",
         files=[files[0]],
         headers=auth(writer_token),
-    ).status_code == 422
+    )
+    assert one_image_upload.status_code == 201
+    assert len(one_image_upload.json()) == 1
     invalid_files = [
         ("files", (f"invalid-{index}.png", b"not an image", "image/png"))
         for index in range(1, 4)

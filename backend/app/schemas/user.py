@@ -27,17 +27,6 @@ class LoginRequest(BaseModel):
     senha: str = Field(validation_alias=AliasChoices("senha", "Senha"))
 
 
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    id_usuario: int
-    nome: str
-    email: str
-    login: str
-    perfil: UserRole
-    ativo: bool
-
-
 class UserResponse(BaseModel):
     id_usuario: int
     nome: str

@@ -2,9 +2,10 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.core.security import get_current_user
+from app.core.security import get_current_user, get_optional_current_user
 from app.database.base import get_db
 from app.models.book import Book, BookImage
+from app.models.favorite import Favorite
 from app.models.user import User, UserRole
 from app.services.image_storage import (
     MAX_IMAGE_SIZE_BYTES,
@@ -64,10 +65,10 @@ def upload_book_images(
 ):
     if current.perfil not in (UserRole.WRITER, UserRole.BACKOFFICE):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente escritores podem enviar imagens")
-    if not 3 <= len(files) <= MAX_IMAGES_PER_UPLOAD:
+    if not 1 <= len(files) <= MAX_IMAGES_PER_UPLOAD:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            f"Envie entre 3 e {MAX_IMAGES_PER_UPLOAD} imagens",
+            f"Envie entre 1 e {MAX_IMAGES_PER_UPLOAD} imagens",
         )
 
     total_size = 0
@@ -168,6 +169,33 @@ def list_my_books(db: Session = Depends(get_db), current: User = Depends(get_cur
     return [serialize_book(book) for book in books]
 
 
+@router.get("/{book_id}", response_model=BookResponse)
+def get_book(
+    book_id: int,
+    db: Session = Depends(get_db),
+    current: User | None = Depends(get_optional_current_user),
+):
+    book = db.scalar(
+        select(Book)
+        .options(selectinload(Book.autor), selectinload(Book.imagens))
+        .where(Book.id_livro == book_id)
+    )
+    if book is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Livro nao encontrado")
+
+    can_view_unavailable = current is not None and (
+        current.perfil == UserRole.BACKOFFICE
+        or (
+            current.perfil == UserRole.WRITER
+            and current.id_usuario == book.id_usuario
+        )
+    )
+    if not book.disponivel and not can_view_unavailable:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Livro nao encontrado")
+
+    return serialize_book(book)
+
+
 @router.post("", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
 def create_book(payload: BookCreate, db: Session = Depends(get_db),
                 current: User = Depends(get_current_user)):
@@ -179,6 +207,8 @@ def create_book(payload: BookCreate, db: Session = Depends(get_db),
         if payload.id_usuario is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "id_usuario do escritor e obrigatorio")
         author_id = payload.id_usuario
+    elif payload.id_usuario is not None and payload.id_usuario != current.id_usuario:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Escritores so podem publicar em nome proprio")
     author = db.scalar(
         select(User).where(
             User.id_usuario == author_id,
@@ -208,6 +238,7 @@ def update_book(book_id: int, payload: BookUpdate, db: Session = Depends(get_db)
                 current: User = Depends(get_current_user)):
     book = db.scalar(
         select(Book)
+        .with_for_update()
         .options(selectinload(Book.autor), selectinload(Book.imagens))
         .where(Book.id_livro == book_id)
     )
@@ -217,6 +248,7 @@ def update_book(book_id: int, payload: BookUpdate, db: Session = Depends(get_db)
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Voce nao pode editar livro de outro escritor")
     if current.perfil == UserRole.READER:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Acesso restrito a escritores e BackOffice")
+    was_available = book.disponivel
     if payload.imagens is not None:
         validate_book_images(payload.imagens)
         db.execute(delete(BookImage).where(BookImage.id_livro == book_id))
@@ -226,6 +258,8 @@ def update_book(book_id: int, payload: BookUpdate, db: Session = Depends(get_db)
         value = getattr(payload, field)
         if value is not None:
             setattr(book, field, value)
+    if was_available and payload.disponivel is False:
+        db.execute(delete(Favorite).where(Favorite.id_livro == book_id))
     db.commit()
     db.refresh(book)
     return serialize_book(book)
