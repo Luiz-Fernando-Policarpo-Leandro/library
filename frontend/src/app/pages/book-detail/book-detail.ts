@@ -40,6 +40,10 @@ export class BookDetail implements OnInit {
     return role === 'LEITOR' || role === 'ESCRITOR';
   }
 
+  showComingSoon(): void {
+    window.alert('Em breve!');
+  }
+
   toggleFavorite(book: Book): void {
     if (this.addingFavorite() || !this.canFavorite()) return;
     this.addingFavorite.set(true);

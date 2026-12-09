@@ -127,7 +127,8 @@
   font-size: 12px;
 }
 
-.favorite-button {
+.favorite-button,
+.acquire-button {
   min-height: 40px;
   margin: 24px 10px 0 0;
   padding: 10px 14px;
@@ -137,6 +138,18 @@
   color: var(--green);
   cursor: pointer;
   font-size: 12px;
+}
+
+.book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.book-actions .favorite-button,
+.book-actions .acquire-button {
+  margin: 0;
 }
 
 .favorite-button:disabled {

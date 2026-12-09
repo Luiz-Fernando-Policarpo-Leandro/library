@@ -65,24 +65,39 @@
           </section>
 
           <p class="book-dates">
-            Criado: {{ book()!.criado_em | date: 'shortDate' }}
-            · Atualizado: {{ book()!.atualizado_em | date: 'shortDate' }}
+            Criado: {{ book()!.criado_em | date: 'shortDate' }} · Atualizado:
+            {{ book()!.atualizado_em | date: 'shortDate' }}
           </p>
           <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
-          @if (canFavorite() && book()!.disponivel) {
-            <button
-              type="button"
-              class="favorite-button"
-              [disabled]="addingFavorite()"
-              [attr.aria-pressed]="favorited()"
-              (click)="toggleFavorite(book()!)"
-            >
-              <span aria-hidden="true">{{ favorited() ? '♥' : '♡' }}</span>
-              {{ addingFavorite() ? 'Salvando...' : favorited() ? 'Remover dos favoritos' : 'Favoritar livro' }}
-            </button>
-          }
+          <div class="book-actions">
+            @if (book()!.disponivel) {
+              <button type="button" class="acquire-button" (click)="showComingSoon()">
+                Adquirir livro
+              </button>
+            }
+            @if (canFavorite() && book()!.disponivel) {
+              <button
+                type="button"
+                class="favorite-button"
+                [disabled]="addingFavorite()"
+                [attr.aria-pressed]="favorited()"
+                (click)="toggleFavorite(book()!)"
+              >
+                <span aria-hidden="true">{{ favorited() ? '♥' : '♡' }}</span>
+                {{
+                  addingFavorite()
+                    ? 'Salvando...'
+                    : favorited()
+                      ? 'Remover dos favoritos'
+                      : 'Favoritar livro'
+                }}
+              </button>
+            }
+          </div>
           @if (canManage(book()!)) {
-            <a class="detail-button" [routerLink]="['/livros', book()!.id_livro, 'editar']">Editar publicação</a>
+            <a class="detail-button" [routerLink]="['/livros', book()!.id_livro, 'editar']"
+              >Editar publicação</a
+            >
           }
           @if (favoriteMessage()) {
             <p class="favorite-message" role="status">{{ favoriteMessage() }}</p>

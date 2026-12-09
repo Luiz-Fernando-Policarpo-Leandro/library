@@ -81,6 +81,16 @@ describe('BookDetail', () => {
     expect(fixture.nativeElement.textContent).toContain('Remover dos favoritos');
   });
 
+  it('shows an "Em breve" alert when acquiring an available book', () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    const button = fixture.nativeElement.querySelector('.acquire-button') as HTMLButtonElement;
+
+    expect(button.textContent).toContain('Adquirir livro');
+    button.click();
+
+    expect(alertSpy).toHaveBeenCalledWith('Em breve!');
+  });
+
   it('does not expose favorite controls to BackOffice users', () => {
     currentUser.set({
       id_usuario: 1,
