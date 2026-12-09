@@ -11,13 +11,14 @@ Interface Angular da Plataforma de Publicação de Livros. O catálogo e as pág
 - Login pela API com cookie HttpOnly; o JWT nunca é exposto ao JavaScript nem salvo no armazenamento do navegador.
 - Área de perfil com informações pessoais e ações disponíveis para cada perfil.
 - Gestão de publicações por escritores e BackOffice, incluindo imagens, disponibilidade e detalhes.
-- Lista de favoritos para leitores e gestão de usuários/promoção de leitores para o BackOffice.
+- Favoritos para leitores e escritores, com coração nos livros salvos; a lista é privada por usuário.
+- Gestão de usuários no BackOffice, incluindo promoção, despromoção, ativação, desativação e redefinição de senha.
 - Cadastro público de leitores e cadastro administrativo de escritores.
 - Layout responsivo com CSS próprio, sem framework visual.
 
 ## Executar localmente
 
-Pré-requisitos: Node.js e npm. Em um terminal, inicie a API seguindo as instruções do [README do backend](../backend/README.md). O front-end espera encontrá-la em `http://localhost:8000`.
+Pré-requisitos: Node.js 22.22.3+ (22.x), 24.15.0+ (24.x) ou 26+ com npm, conforme os requisitos do Angular CLI neste projeto. Node.js 25 não é suportado pelo CLI. Em um terminal, inicie a API seguindo as instruções do [README do backend](../backend/README.md). O front-end espera encontrá-la em `http://localhost:8000`.
 
 As configurações `development`, `staging` e `production` usam, respectivamente, [`environment.development.ts`](./src/environments/environment.development.ts), [`environment.staging.ts`](./src/environments/environment.staging.ts) e [`environment.ts`](./src/environments/environment.ts). Para apontar um ambiente para outra instância, altere o `apiUrl` do arquivo correspondente. Esse valor é incluído no bundle público do navegador; não coloque segredos nele.
 
@@ -28,7 +29,7 @@ As mutações autenticadas por cookie exigem `Origin` permitido pelo backend, al
 Em outro terminal, a partir de `frontend/`:
 
 ```bash
-npm install
+npm ci
 npm start
 ```
 
@@ -36,21 +37,35 @@ Use `npm start -- --configuration=staging` para executar o front-end apontando p
 
 Abra <http://localhost:4200>. A API precisa estar disponível para carregar o catálogo e as sugestões. A documentação dos endpoints está em <http://localhost:8000/docs>.
 
+## Executar com Docker
+
+O Dockerfile compila a aplicação Angular em uma imagem Node.js e a serve com Nginx. Na configuração padrão, o container acessa a API pela URL `http://localhost:8000` no navegador.
+
+Na raiz do repositório, para iniciar a aplicação completa com PostgreSQL, API e frontend, configure `backend/.env` com os valores obrigatórios `SECRET_KEY`, `PASSWORD_PEPPER` e `BACKOFFICE_PASSWORD` e execute:
+
+```bash
+docker compose --env-file backend/.env up --build
+```
+
+O frontend ficará disponível em <http://localhost:4200> e a API em <http://localhost:8000>. Para iniciar somente o frontend, com a API já disponível, execute `docker compose --env-file backend/.env up --build frontend`.
+
+O endereço da API é definido durante o build por `FRONTEND_API_URL` (padrão `http://localhost:8000`). Para usar outra API, defina essa variável no ambiente ou em `backend/.env` antes de executar o Compose; ela deve ser uma URL acessível pelo navegador, e não o nome interno de um serviço Docker. Se a origem do frontend também mudar, ajuste `AUTH_ALLOWED_ORIGINS` no backend para corresponder a ela. Para parar os containers, execute `docker compose --env-file backend/.env down` na raiz do repositório.
+
 ## Rotas
 
 - `/` — catálogo, filtros, autocomplete e paginação.
 - `/login` — autenticação de usuários.
 - `/perfil` — dados da conta autenticada.
 - `/cadastro` — cadastro de leitor.
-- `/favoritos` — favoritos do leitor autenticado.
+- `/favoritos` — favoritos do leitor ou escritor autenticado.
 - `/meus-livros` — publicações do escritor autenticado.
 - `/backoffice/livros` — gestão de todas as publicações.
-- `/backoffice/usuarios` — gestão e promoção de usuários.
+- `/backoffice/usuarios` — gestão de usuários, perfis e situação das contas.
 - `/backoffice/escritores/novo` — cadastro de escritor.
 - `/livros/novo` e `/livros/:id/editar` — criação e edição de publicações.
 - `/livros/:id` — detalhes de livro.
 
-As rotas administrativas e de favoritos verificam o perfil no Angular para navegação e experiência do usuário; as permissões e a propriedade das publicações são validadas novamente pelo backend.
+As rotas administrativas e de favoritos verificam o perfil no Angular para navegação e experiência do usuário; as permissões, a situação da conta e a propriedade das publicações são validadas novamente pelo backend. Apenas o BackOffice pode consultar perfis inativos.
 
 ## Verificação
 
