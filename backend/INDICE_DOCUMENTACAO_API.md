@@ -20,6 +20,8 @@ As decisões registradas, com contexto, escolha, alternativas e consequências:
 - [ADR 0001 — Bancos por ambiente](./docs/adr/0001-bancos-por-ambiente.md)
 - [ADR 0002 — Armazenamento de imagens no sistema de arquivos](./docs/adr/0002-armazenamento-de-imagens.md)
 - [ADR 0003 — Autenticação por JWT e autorização por perfil](./docs/adr/0003-autenticacao-e-perfis.md)
+- [ADR 0004 — PostgreSQL obrigatório (substituída)](./docs/adr/0004-postgresql-only.md)
+- [ADR 0005 — SQLite local e PostgreSQL opcional](./docs/adr/0005-sqlite-and-postgresql.md)
 
 ## Histórico da implementação
 
@@ -31,5 +33,8 @@ Este histórico registra etapas funcionais, não uma sequência de commits:
 4. Rotas para escritores, publicações, filtros, autocomplete e favoritos.
 5. Upload com validação e normalização de imagens, persistência em disco e acesso público por `/media`.
 6. Testes automatizados para fluxos da API, permissões, banco e armazenamento de imagens.
+7. Gestão de contas no BackOffice, com promoção/despromoção, ativação/desativação e redefinição de senha.
+8. Hardening de autenticação, proteção CSRF, limitação de tentativas, revogação de sessões e privacidade de perfis.
+9. Suporte a SQLite local com migração de esquema e PostgreSQL opcional via Docker Compose.
 
 Para o resumo por área da implementação, consulte [IMPLEMENTACAO.md](./IMPLEMENTACAO.md). Para executar o projeto e configurar o ambiente, consulte o [README do backend](./README.md).

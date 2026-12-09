@@ -19,9 +19,9 @@ As regras de negócio ficam no servidor para que não dependam das validações 
 
 ## Perfis e propriedade dos livros
 
-Visitantes só consultam publicações disponíveis. Leitores são cadastrados publicamente e cada um gerencia os próprios favoritos. Escritores são criados pelo BackOffice e as publicações feitas por eles ficam vinculadas ao usuário autenticado. BackOffice pode criar uma publicação para um escritor ativo e editar qualquer livro.
+Visitantes só consultam publicações disponíveis. Leitores são cadastrados publicamente e leitores e escritores gerenciam os próprios favoritos. Escritores são criados pelo BackOffice e as publicações feitas por eles ficam vinculadas ao usuário autenticado. BackOffice pode criar uma publicação para um escritor ativo, editar qualquer livro e ativar ou desativar outras contas. Perfis inativos e perfis BackOffice só podem ser consultados pelo BackOffice, inclusive por ID.
 
-A autorização é checada na API em cada rota protegida. A propriedade é verificada no backend: um escritor só edita o livro cujo `id_usuario` é o seu. A disponibilidade é diferente de propriedade: um escritor ainda pode listar as próprias obras indisponíveis, mas elas não aparecem no catálogo público nem podem ser favorited.
+A autorização é checada na API em cada rota protegida. A propriedade é verificada no backend: um escritor só edita o livro cujo `id_usuario` é o seu. A disponibilidade é diferente de propriedade: um escritor ainda pode listar as próprias obras indisponíveis, mas elas não aparecem no catálogo público nem podem ser adicionadas aos favoritos.
 
 ## Modelo de dados e integridade
 
@@ -33,26 +33,25 @@ Os nomes das classes Python e atributos ORM estão em inglês e `snake_case`, re
 
 O banco persiste `caminho` e `ordem`, enquanto os bytes são escritos no diretório `UPLOAD_DIR`. A API publica esse diretório pela rota estática `/media`. Assim, o catálogo pode carregar imagens sem armazenar binários em colunas SQL, e um volume Docker pode persistir arquivos separadamente do PostgreSQL.
 
-O envio valida o conteúdo com Pillow, normaliza formatos suportados, cria nomes aleatórios e escreve os arquivos. O cadastro/edição aceita somente referências de arquivos existentes no armazenamento e com extensão permitida. Essa segunda validação evita associar ao livro uma URL externa ou um caminho local inexistente.
+O envio valida o conteúdo com Pillow, normaliza formatos suportados, cria nomes aleatórios e escreve os arquivos. O cadastro/edição aceita somente referências de arquivos existentes no armazenamento e com extensão permitida. Essa segunda validação evita associar ao livro uma URL externa ou um caminho local inexistente. O formulário Angular permite selecionar e ordenar imagens, envia os arquivos e associa as referências devolvidas à publicação.
 
 O armazenamento local simplifica a execução, mas vincula a disponibilidade das imagens à persistência do disco/volume. Em múltiplas réplicas, todas precisam acessar o mesmo armazenamento. Arquivos substituídos ou não associados não são limpos automaticamente.
 
 ## Persistência e ambientes
 
-PostgreSQL é o único banco suportado. `DATABASE_URL` conecta a aplicação ao banco de produção/desenvolvimento `library`; `TEST_DATABASE_URL` aponta para o banco isolado `library_test`. A configuração de testes recusa qualquer outro banco para evitar que uma execução de testes apague dados de produção.
+SQLite é o banco padrão para execução local e testes em memória. `DATABASE_URL` pode apontar para um arquivo SQLite ou PostgreSQL; se não for definida, `base.py` monta a URL PostgreSQL a partir de `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB`, usando o host `db`. O Docker Compose fornece essas variáveis à API. Os testes aceitam SQLite em memória ou, quando se deseja validar o comportamento PostgreSQL, exclusivamente o banco `library_test`.
 
-Durante o `lifespan`, a aplicação aplica os arquivos SQL de `database/migrations/` em bancos vazios e registra cada versão em `schema_migrations`. Em bancos existentes sem histórico, registra o esquema inicial como baseline para não recriar tabelas; migra o esquema legado e cria tabelas ausentes uma vez, marcando a compatibilidade concluída. Nos startups seguintes, essa conversão não é repetida.
+Durante o `lifespan`, SQLite cria as tabelas a partir dos modelos SQLAlchemy; o arquivo padrão é `database/library.sqlite3`. PostgreSQL aplica os arquivos SQL de `database/migrations/` e registra cada versão em `schema_migrations`. Em bancos PostgreSQL existentes sem histórico, registra o esquema inicial como baseline para não recriar tabelas; migra o esquema legado e cria tabelas ausentes uma vez, marcando a compatibilidade concluída. Nos startups seguintes, essa conversão não é repetida.
 
 ## Autenticação e sessão
 
-O login produz um JWT bearer assinado com HS256 e validade de oito horas. A senha é preparada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt com custo 12. `SECRET_KEY` assina e valida os tokens JWT.
+O login cria um JWT assinado com HS256, validade de oito horas, e o envia em um cookie HttpOnly persistente. O Angular recupera a sessão por `/api/auth/me`; o JavaScript não lê nem armazena o token. O logout remove o cookie, sem revogar um token copiado antes da expiração; trocar ou redefinir a senha e desativar a conta invalidam tokens existentes por meio da versão da credencial. Não há refresh token. A senha é preparada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt com custo 12. `SECRET_KEY` assina e valida os tokens JWT.
 
-Em cada requisição protegida, o backend valida o token e carrega novamente o usuário do banco; portanto, estado ativo e perfil são consultados no servidor e alterações de perfil ou desativação têm efeito imediato. A aplicação não mantém sessão web por cookie nem token de renovação.
+Em cada requisição protegida, o backend valida a assinatura e expiração e carrega novamente o usuário do banco; portanto, estado ativo e perfil são consultados no servidor e alterações de perfil ou desativação têm efeito imediato. CORS permite apenas origens explicitamente configuradas. Requisições de escrita autenticadas por cookie validam também o cabeçalho `Origin`, além da política `SameSite`.
 
 ## Limitações conhecidas
 
-- O frontend ainda não está integrado aos endpoints de upload.
-- Favoritos de livros que eram disponíveis podem continuar aparecendo na lista pessoal após a publicação se tornar indisponível; a rota de favoritos não aplica filtro de disponibilidade na leitura.
+- Quando um livro é despublicado, os favoritos associados são removidos; livros indisponíveis não podem ser favoritados.
 - Não há endpoint para excluir livros; a visibilidade é controlada por `disponivel`.
 - `schema.py` cobre a transição de esquemas legados; alterações futuras devem ser adicionadas como novas migrations SQL versionadas. Não há limpeza automática de imagens órfãs.
 - Armazenamento em disco local não é compartilhado automaticamente entre réplicas da API.

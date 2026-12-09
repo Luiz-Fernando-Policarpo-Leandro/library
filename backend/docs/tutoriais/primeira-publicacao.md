@@ -31,7 +31,7 @@ No Swagger, execute `POST /api/auth/login` com as credenciais locais do `.env.ex
 }
 ```
 
-Copie `access_token` da resposta e use o botão **Authorize** do Swagger. Cole o token sem o prefixo `Bearer`; o Swagger monta o cabeçalho de autorização.
+O login define o cookie HttpOnly `access_token`; ele não é incluído no corpo da resposta nem precisa ser copiado. Como o Swagger está servido pelo mesmo host da API, o navegador envia o cookie automaticamente nas chamadas protegidas. Confira a resposta do login para confirmar o usuário autenticado.
 
 ## 3. Cadastre um escritor
 
@@ -48,11 +48,11 @@ Execute `POST /api/backoffice/escritores`:
 
 Guarde o login e a senha: serão usados para autenticar o escritor.
 
-Não existe neste momento uma rota para transformar um leitor existente em escritor. Para promover uma conta, é necessário implementar uma operação administrativa ou executar uma atualização controlada no banco. As propriedades JSON aceitam `snake_case` ou `PascalCase`; este tutorial usa `snake_case`.
+O BackOffice pode promover leitores ativos pelo endpoint `POST /api/backoffice/usuarios/{user_id}/promover` e reverter escritores ativos para leitores pelo endpoint `POST /api/backoffice/usuarios/{user_id}/despromover`. As propriedades JSON aceitam `snake_case` ou `PascalCase`; este tutorial usa `snake_case`.
 
 ## 4. Autentique o escritor
 
-Execute `POST /api/auth/login` com o login e a senha criados. Copie o novo `access_token` e atualize o valor em **Authorize** para usar o token do escritor.
+Execute `POST /api/auth/login` com o login e a senha criados. O Swagger substitui o cookie de sessão pelo do escritor automaticamente.
 
 ## 5. Envie as imagens
 

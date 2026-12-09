@@ -16,27 +16,30 @@ router = APIRouter(prefix="/api/favorites", tags=["Favoritos"])
 
 @router.get("", response_model=list[BookResponse])
 def list_favorites(db: Session = Depends(get_db), current: User = Depends(get_current_user)):
-    if current.perfil != UserRole.READER:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem gerenciar favoritos")
+    if current.perfil == UserRole.BACKOFFICE:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "BackOffice nao pode gerenciar favoritos")
     favorites = db.scalars(
         select(Favorite)
-        .where(Favorite.id_usuario == current.id_usuario)
+        .join(Favorite.livro)
+        .where(Favorite.id_usuario == current.id_usuario, Book.disponivel.is_(True))
         .options(
             selectinload(Favorite.livro).selectinload(Book.autor),
             selectinload(Favorite.livro).selectinload(Book.imagens),
         )
         .order_by(Favorite.criado_em.desc(), Favorite.id_livro)
     ).all()
-    return [serialize_book(favorite.livro) for favorite in favorites]
+    return [serialize_book(favorite.livro, favorited=True) for favorite in favorites]
 
 
 @router.put("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
 def add_favorite(book_id: int, db: Session = Depends(get_db),
                  current: User = Depends(get_current_user)):
-    if current.perfil != UserRole.READER:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem favoritar")
+    if current.perfil == UserRole.BACKOFFICE:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "BackOffice nao pode favoritar")
     book = db.scalar(
-        select(Book).where(Book.id_livro == book_id, Book.disponivel.is_(True))
+        select(Book)
+        .where(Book.id_livro == book_id, Book.disponivel.is_(True))
+        .with_for_update()
     )
     if book is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Livro disponivel nao encontrado")
@@ -57,8 +60,8 @@ def add_favorite(book_id: int, db: Session = Depends(get_db),
 @router.delete("/{book_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_favorite(book_id: int, db: Session = Depends(get_db),
                     current: User = Depends(get_current_user)):
-    if current.perfil != UserRole.READER:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Somente leitores podem desfavoritar")
+    if current.perfil == UserRole.BACKOFFICE:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "BackOffice nao pode desfavoritar")
     favorite = db.get(Favorite, (current.id_usuario, book_id))
     if favorite is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Favorito nao encontrado")
