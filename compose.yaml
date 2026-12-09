@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-library}
+      POSTGRES_USER: ${POSTGRES_USER:-library}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-library-dev-password}
+    volumes:
+      - library_data:/var/lib/postgresql
+      - ./backend/database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5431:5432"
+
+  api:
+    build:
+      context: ./backend
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-library}
+      POSTGRES_USER: ${POSTGRES_USER:-library}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-library-dev-password}
+      UPLOAD_DIR: /app/uploads
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY não configurado}
+      BACKOFFICE_LOGIN: ${BACKOFFICE_LOGIN:-admin}
+      BACKOFFICE_EMAIL: ${BACKOFFICE_EMAIL:-admin@livros.local}
+      BACKOFFICE_PASSWORD: ${BACKOFFICE_PASSWORD:?BACKOFFICE_PASSWORD não configurado}
+      PASSWORD_PEPPER: ${PASSWORD_PEPPER:? PASSWORD_PEPPER não configurado}
+      AUTH_ALLOWED_ORIGINS: ${AUTH_ALLOWED_ORIGINS:-http://localhost:4200}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-}
+      AUTH_COOKIE_SAMESITE: ${AUTH_COOKIE_SAMESITE:-lax}
+      TRUSTED_PROXY_HEADERS: ${TRUSTED_PROXY_HEADERS:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - book_images_data:/app/uploads
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_URL: ${FRONTEND_API_URL:-http://localhost:8000}
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:4200:80"
+
+volumes:
+  library_data:
+  book_images_data:
