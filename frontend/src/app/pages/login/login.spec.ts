@@ -42,9 +42,28 @@ describe('Login', () => {
     const request = http.expectOne('http://localhost:8000/api/auth/login');
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({ login: 'leitor', senha: 'Senha123' });
-    request.flush({ access_token: 'token-de-teste', token_type: 'bearer' });
+    request.flush({
+      access_token: 'token-de-teste',
+      token_type: 'bearer',
+      usuario: {
+        id_usuario: 1,
+        nome: 'Leitor Teste',
+        email: 'leitor@example.com',
+        login: 'leitor',
+        perfil: 'LEITOR',
+        ativo: true,
+      },
+    });
 
     expect(auth.getAccessToken()).toBe('token-de-teste');
+    expect(auth.currentUser()).toEqual({
+      id_usuario: 1,
+      nome: 'Leitor Teste',
+      email: 'leitor@example.com',
+      login: 'leitor',
+      perfil: 'LEITOR',
+      ativo: true,
+    });
     expect(component.password).toBe('');
     expect(navigateByUrl).toHaveBeenCalledWith('/');
   });
