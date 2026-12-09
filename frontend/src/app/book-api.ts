@@ -14,6 +14,7 @@ export interface Book {
   nome: string;
   descricao: string;
   disponivel: boolean;
+  favorito?: boolean;
   autor: {
     id_usuario: number;
     nome: string;
@@ -99,6 +100,10 @@ export class BookApi {
 
   getMyBooks(): Observable<Book[]> {
     return this.http.get<Book[]>(`${API_URL}/books/mine`);
+  }
+
+  getUserBooks(userId: number): Observable<Book[]> {
+    return this.http.get<Book[]>(`${API_URL}/users/${userId}/books`);
   }
 
   createBook(book: BookCreateRequest): Observable<Book> {

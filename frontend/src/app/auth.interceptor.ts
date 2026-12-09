@@ -8,7 +8,13 @@ import { catchError, throwError } from 'rxjs';
 import { environment } from '../environments/environment';
 import { AuthService } from './auth.service';
 
-const AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/me', '/api/auth/logout', '/api/auth/register'];
+const AUTH_ENDPOINTS = [
+  '/api/auth/login',
+  '/api/auth/me',
+  '/api/auth/logout',
+  '/api/auth/register',
+  '/api/auth/password',
+];
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const apiOrigin = new URL(environment.apiUrl).origin;

@@ -11,6 +11,15 @@ export interface UserCredentials {
   senha: string;
 }
 
+export interface UserProfile {
+  id_usuario: number;
+  nome: string;
+  email?: string;
+  login?: string;
+  perfil: UserRole;
+  ativo?: boolean;
+}
+
 const API_URL = `${environment.apiUrl}/api`;
 
 @Injectable({ providedIn: 'root' })
@@ -31,10 +40,35 @@ export class UserApi {
     return this.http.get<AuthenticatedUser[]>(`${API_URL}/backoffice/usuarios`, { params });
   }
 
+  getProfile(userId: number): Observable<UserProfile> {
+    return this.http.get<UserProfile>(`${API_URL}/users/${userId}`);
+  }
+
   promoteReader(userId: number): Observable<AuthenticatedUser> {
     return this.http.post<AuthenticatedUser>(
       `${API_URL}/backoffice/usuarios/${userId}/promover`,
       {},
+    );
+  }
+
+  demoteWriter(userId: number): Observable<AuthenticatedUser> {
+    return this.http.post<AuthenticatedUser>(
+      `${API_URL}/backoffice/usuarios/${userId}/despromover`,
+      {},
+    );
+  }
+
+  changeUserSituation(userId: number, ativo: boolean): Observable<AuthenticatedUser> {
+    return this.http.patch<AuthenticatedUser>(
+      `${API_URL}/backoffice/usuarios/${userId}/situacao`,
+      { ativo },
+    );
+  }
+
+  resetUserPassword(userId: number, novaSenha: string): Observable<AuthenticatedUser> {
+    return this.http.patch<AuthenticatedUser>(
+      `${API_URL}/backoffice/usuarios/${userId}/senha`,
+      { nova_senha: novaSenha },
     );
   }
 }

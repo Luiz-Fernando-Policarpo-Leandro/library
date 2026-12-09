@@ -70,6 +70,15 @@ export class AuthService {
       .pipe(tap(() => this.clearSession()));
   }
 
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http
+      .patch<void>(`${AUTH_API}/password`, {
+        senha_atual: currentPassword,
+        nova_senha: newPassword,
+      })
+      .pipe(tap(() => this.clearSession()));
+  }
+
   clearSession(): void {
     this.userState.set(null);
   }

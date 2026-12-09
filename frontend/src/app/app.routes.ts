@@ -16,11 +16,13 @@ export const routes: Routes = [
   { path: 'cadastro', component: Register, canActivate: [guestGuard], title: 'Criar conta | Entrelinhas' },
   { path: 'login', component: Login, canActivate: [guestGuard], title: 'Entrar | Entrelinhas' },
   { path: 'perfil', component: Profile, canActivate: [authGuard], title: 'Meu perfil | Entrelinhas' },
+  { path: 'perfil/:id/livros', component: BookManagement, title: 'Livros do autor | Entrelinhas' },
+  { path: 'perfil/:id', component: Profile, title: 'Perfil do usuário | Entrelinhas' },
   {
     path: 'favoritos',
     component: Favorites,
     canActivate: [roleGuard],
-    data: { roles: ['LEITOR'] },
+    data: { roles: ['LEITOR', 'ESCRITOR'] },
     title: 'Meus favoritos | Entrelinhas',
   },
   {
