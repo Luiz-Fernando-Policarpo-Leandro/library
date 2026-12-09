@@ -48,7 +48,7 @@ Execute `POST /api/backoffice/escritores`:
 
 Guarde o login e a senha: serão usados para autenticar o escritor.
 
-Não existe neste momento uma rota para transformar um leitor existente em escritor. Para promover uma conta, é necessário implementar uma operação administrativa ou executar uma atualização controlada no banco. As propriedades JSON aceitam `snake_case` ou `PascalCase`; este tutorial usa `snake_case`.
+O BackOffice pode promover leitores ativos pelo endpoint `POST /api/backoffice/usuarios/{user_id}/promover` e reverter escritores ativos para leitores pelo endpoint `POST /api/backoffice/usuarios/{user_id}/despromover`. As propriedades JSON aceitam `snake_case` ou `PascalCase`; este tutorial usa `snake_case`.
 
 ## 4. Autentique o escritor
 

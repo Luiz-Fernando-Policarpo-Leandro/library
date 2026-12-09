@@ -18,21 +18,31 @@ Referência técnica dos endpoints, payloads, parâmetros, limites e configuraç
 | `POST` | `/api/auth/login` | Público | Autentica e configura o cookie HttpOnly da sessão. |
 | `GET` | `/api/auth/me` | Autenticado | Recupera os dados do usuário associado à sessão. |
 | `POST` | `/api/auth/logout` | Público | Remove o cookie da sessão. |
+| `PATCH` | `/api/auth/password` | Autenticado | Troca a própria senha e encerra as demais sessões. |
 | `POST` | `/api/backoffice/escritores` | BackOffice | Cadastra um escritor. |
 | `GET` | `/api/backoffice/usuarios` | BackOffice | Lista usuários; aceita filtro opcional `perfil`. |
 | `POST` | `/api/backoffice/usuarios/{user_id}/promover` | BackOffice | Promove um leitor ativo a escritor. |
-| `GET` | `/api/books` | Público | Lista livros disponíveis. |
+| `POST` | `/api/backoffice/usuarios/{user_id}/despromover` | BackOffice | Reverte um escritor ativo para leitor. |
+| `PATCH` | `/api/backoffice/usuarios/{user_id}/situacao` | BackOffice | Ativa ou desativa uma conta sem permitir auto-desativação. |
+| `PATCH` | `/api/backoffice/usuarios/{user_id}/senha` | BackOffice | Redefine a senha de uma conta e encerra as sessões dela. |
+| `GET` | `/api/users/{user_id}` | Público/Proprietário/BackOffice | Consulta perfis públicos; perfis BackOffice só podem ser consultados por usuários BackOffice. |
+| `GET` | `/api/users/{user_id}/books` | Público/Proprietário/BackOffice | Lista livros; perfis BackOffice só podem ser consultados por usuários BackOffice. |
+| `GET` | `/api/books` | Público/Autenticado | Lista livros disponíveis e informa `favorito` para o usuário autenticado. |
 | `GET` | `/api/books/autocomplete` | Público | Sugere livros disponíveis por título ou autor. |
 | `GET` | `/api/books/{book_id}` | Público/Proprietário/BackOffice | Obtém os detalhes; livros indisponíveis só são visíveis pelo escritor proprietário ou BackOffice. |
 | `GET` | `/api/books/mine` | Escritor/BackOffice | Escritor vê as próprias obras; BackOffice vê todas. |
 | `POST` | `/api/books/images` | Escritor/BackOffice | Envia de 1 a 10 imagens e retorna `caminho` e `ordem`. |
 | `POST` | `/api/books` | Escritor/BackOffice | Cria um livro. |
 | `PATCH` | `/api/books/{book_id}` | Escritor/BackOffice | Atualiza os campos enviados. |
-| `GET` | `/api/favorites` | Leitor | Lista os favoritos do leitor autenticado. |
-| `PUT` | `/api/favorites/{book_id}` | Leitor | Adiciona o livro disponível aos favoritos. |
-| `DELETE` | `/api/favorites/{book_id}` | Leitor | Remove o favorito. |
+| `GET` | `/api/favorites` | Leitor/Escritor | Lista somente os favoritos do usuário autenticado. |
+| `PUT` | `/api/favorites/{book_id}` | Leitor/Escritor | Adiciona o livro disponível aos favoritos. |
+| `DELETE` | `/api/favorites/{book_id}` | Leitor/Escritor | Remove o favorito do usuário autenticado. |
 
 Não há rota de exclusão de livros; publicação e disponibilidade são gerenciadas por criação e edição.
+
+Perfis ativos são consultáveis publicamente. Respostas a visitantes e outros usuários não incluem `email`, `login` nem `ativo`; esses campos são retornados somente ao próprio usuário autenticado ou ao BackOffice. Perfis inativos só são expostos ao BackOffice. A API de livros do perfil segue a mesma regra para livros indisponíveis. A edição continua autorizada apenas ao escritor proprietário ou ao BackOffice.
+
+Tentativas de login erradas são contabilizadas por conta e por IP. Ao exceeded o limite, a API responde `429` com o cabeçalho `Retry-After`; um login bem-sucedido zera o contador da conta. O cadastro público também é limitado por IP.
 
 ## Autenticação
 
@@ -43,7 +53,7 @@ Não há rota de exclusão de livros; publicação e disponibilidade são gerenc
   "nome": "Nome do leitor",
   "email": "leitor@example.com",
   "login": "leitor",
-  "senha": "senha com pelo menos seis caracteres"
+  "senha": "senha com pelo menos oito caracteres, uma letra e um número"
 }
 ```
 
@@ -53,11 +63,15 @@ O endpoint público cria somente leitores. Login e e-mail são únicos. Os exemp
 
 `GET /api/auth/me` retorna os mesmos dados seguros do usuário autenticado. `/api/auth/logout` remove o cookie com os mesmos atributos e caminho. A sessão Angular é restaurada consultando `/me` ao iniciar a aplicação. O browser envia cookies via `withCredentials`; nenhum JWT é guardado em `localStorage` ou `sessionStorage`.
 
-O token usa HS256, contém a identificação e o perfil no payload e expira em oito horas. As rotas protegidas verificam assinatura e expiração e recarregam o usuário do banco, rejeitando contas inexistentes ou inativas; as regras por perfil continuam sendo aplicadas pelo backend. Logout apaga o cookie do browser, mas um JWT previamente copiado não pode ser revogado antes da expiração nesta estratégia stateless. Não existe refresh token.
+O token usa HS256, contém a identificação, o perfil e a versão da credencial no payload, além de `iss`, `aud`, `iat` e `jti`, e expira em oito horas. As rotas protegidas verificam assinatura, emissor, audiência e expiração e recarregam o usuário do banco, rejeitando contas inexistentes ou inativas e tokens de versões antigas; as regras por perfil continuam sendo aplicadas pelo backend. Desativar uma conta ou trocar a senha incrementa a versão da credencial e invalida suas sessões existentes. Logout apaga o cookie do browser. Não existe refresh token.
 
 Para CSRF, as requisições com cookie que alteram dados (`POST`, `PUT`, `PATCH` e `DELETE`) devem enviar `Origin` correspondente a um valor explícito de `AUTH_ALLOWED_ORIGINS`; origem ausente ou não permitida é rejeitada. O login também rejeita uma origem informada que não esteja permitida. `SameSite=Lax` reduz o envio cross-site; para `SameSite=None`, `Secure=true` é obrigatório. CORS permite credenciais apenas para as origens explicitamente configuradas.
 
 A senha é processada com HMAC-SHA384 usando `PASSWORD_PEPPER`, codificada em Base64 e armazenada com bcrypt usando custo 12. `SECRET_KEY` assina os tokens JWT; ambas as variáveis são obrigatórias e devem ser privadas e estáveis em cada ambiente.
+
+`PATCH /api/auth/password` recebe `senha_atual` e `nova_senha`, valida a senha atual e grava a nova. A versão da credencial é incrementada, o que encerra as demais sessões do usuário; a sessão atual recebe um novo cookie. O BackOffice pode redefinir a senha de qualquer conta com `PATCH /api/backoffice/usuarios/{user_id}/senha`, informando apenas `nova_senha`.
+
+A política de senha exige no mínimo oito caracteres, ao menos uma letra e um número e rejeita senhas comuns. Senhas existentes em hashes antigos (bcrypt sem o pepper) são aceitas e regravadas no formato atual no primeiro login bem-sucedido.
 
 ## Livros
 
@@ -118,12 +132,17 @@ Os arquivos normalizados são gravados em `UPLOAD_DIR` e servidos por `/media/<a
 | Ação | Visitante | `LEITOR` | `ESCRITOR` | `BACKOFFICE` |
 | --- | --- | --- | --- | --- |
 | Consultar catálogo disponível | Sim | Sim | Sim | Sim |
-| Gerenciar próprios favoritos | Não | Sim | Não | Não |
+| Consultar perfil ativo | Sim | Sim | Sim | Sim |
+| Ver e-mail e situação da conta | Não | Próprio | Próprio | Qualquer |
+| Consultar livros disponíveis de um perfil | Sim | Sim | Sim | Sim |
+| Consultar livros indisponíveis de um perfil | Não | Não | Próprio | Qualquer |
+| Gerenciar próprios favoritos | Não | Sim | Sim | Não |
 | Publicar livro | Não | Não | Sim, para si | Sim, para escritor ativo |
 | Ver área de publicações | Não | Não | Próprias | Todas |
 | Editar livro | Não | Não | Próprio | Qualquer |
 | Cadastrar escritores | Não | Não | Não | Sim |
-| Listar usuários e promover leitor ativo | Não | Não | Não | Sim |
+| Listar usuários e alterar perfis de leitor/escritor | Não | Não | Não | Sim |
+| Ativar/desativar outros usuários | Não | Não | Não | Sim |
 
 ## Códigos HTTP usados
 
@@ -142,25 +161,34 @@ Os arquivos normalizados são gravados em `UPLOAD_DIR` e servidos por `/media/<a
 
 | Variável | Finalidade | Valor local de exemplo |
 | --- | --- | --- |
-| `DATABASE_URL` | URL PostgreSQL SQLAlchemy. Obrigatória para iniciar a aplicação. | `...@localhost:5431/library` |
+| `DATABASE_URL` | URL SQLite ou PostgreSQL explícita; se omitida, PostgreSQL é montado de `POSTGRES_*` em `base.py`. | `sqlite:///./database/library.sqlite3` |
+| `POSTGRES_DB` | Nome do banco usado para montar a URL PostgreSQL. | `library` |
+| `POSTGRES_USER` | Usuário usado para montar a URL PostgreSQL. | `library` |
+| `POSTGRES_PASSWORD` | Senha usada para montar a URL PostgreSQL. | `library-dev-password` |
 | `UPLOAD_DIR` | Diretório dos arquivos de imagem. | `./uploads` |
 | `SECRET_KEY` | Chave de assinatura JWT. Use valor privado fora do desenvolvimento local. | `troque-esta-chave-em-producao` no `.env.example` |
 | `PASSWORD_PEPPER` | Pepper secreto aplicado às senhas antes do bcrypt. | `sua_chave_aleatoria_aqui` no `.env.example` |
 | `AUTH_ALLOWED_ORIGINS` | Origens exatas permitidas por CORS e pela validação de origem CSRF, separadas por vírgula. | `http://localhost:4200` |
 | `AUTH_COOKIE_SECURE` | Define o atributo `Secure`; habilite em produção/HTTPS. | `false` local, `true` em produção |
 | `AUTH_COOKIE_SAMESITE` | Política `lax`, `strict` ou `none`; `none` exige cookie seguro. | `lax` |
+| `ENVIRONMENT` | `production` ativa a validação obrigatória de configuração e desabilita `/docs`. | `development` |
+| `TRUSTED_PROXY_HEADERS` | Usa `X-Forwarded-For` para identificar o IP do cliente; habilite apenas atrás de um proxy confiável. | `false` |
+| `LOGIN_MAX_TENTATIVAS` | Tentativas de login por conta antes do bloqueio (`429`). | `5` |
+| `LOGIN_JANELA_SEGUNDOS` | Duração da janela de bloqueio do login. | `900` |
+| `LOGIN_MAX_TENTATIVAS_IP` | Tentativas de login por IP antes do bloqueio (`429`). | `30` |
+| `REGISTER_MAX_CADASTROS` | Cadastros públicos por IP antes do bloqueio (`429`). | `60` |
 | `BACKOFFICE_LOGIN` | Login do seed. | `admin` |
 | `BACKOFFICE_EMAIL` | E-mail do seed. | `admin@livros.local` |
-| `BACKOFFICE_PASSWORD` | Senha do seed. | `Admin123!` |
-| `TEST_DATABASE_URL` | Banco PostgreSQL exclusivo `library_test`; obrigatório ao executar testes. | `...@localhost:5431/library_test` |
+| `BACKOFFICE_PASSWORD` | Senha do seed; obrigatória e validada contra a política de senha em produção. | `troque-esta-senha-em-producao` no `.env.example` |
+| `TEST_DATABASE_URL` | Banco de teste SQLite em memória ou PostgreSQL exclusivo `library_test`. | `sqlite://` |
 
-O `.env.example` e o Docker Compose contêm valores de desenvolvimento. Não os use em produção. Para desenvolvimento, use `http://localhost` tanto no frontend quanto na API e `SameSite=Lax`. Em produção, configure origens reais, HTTPS, `AUTH_COOKIE_SECURE=true` e um `SameSite` compatível com a hospedagem. O SQLite não é suportado; o Compose configura PostgreSQL e `UPLOAD_DIR=/app/uploads`.
+O `.env.example` contém valores de desenvolvimento e usa SQLite localmente. O Docker Compose configura PostgreSQL e `UPLOAD_DIR=/app/uploads`. Não use valores de desenvolvimento em produção. Para desenvolvimento, use `http://localhost` tanto no frontend quanto na API e `SameSite=Lax`. Em produção, configure origens reais, HTTPS, `AUTH_COOKIE_SECURE=true` e um `SameSite` compatível com a hospedagem.
 
 ## Modelo de dados
 
 | Tabela / modelo | Campos principais e relações |
 | --- | --- |
-| `Usuario` / `User` | `IDUsuario`, `Nome`, `Email`, `Login`, `SenhaHash`, `Perfil`, `Ativo`, `CriadoEm`. |
+| `Usuario` / `User` | `IDUsuario`, `Nome`, `Email`, `Login`, `SenhaHash`, `Perfil`, `Ativo`, `CredencialVersao`, `CriadoEm`. `CredencialVersao` é incrementada ao trocar a senha, redefinir a senha ou desativar a conta, invalidando os tokens JWT anteriores. |
 | `Livro` / `Book` | `IDLivro`, `Nome`, `Descricao`, `Disponivel`, `IDUsuario`, `CriadoEm`, `AtualizadoEm`. |
 | `ImagemLivro` / `BookImage` | `IDImagemLivro`, `IDLivro`, `Caminho`, `Ordem`. |
 | `Favorito` / `Favorite` | `IDUsuario`, `IDLivro`, `CriadoEm`; chave primária composta `IDUsuario`, `IDLivro`. |

@@ -96,6 +96,7 @@ class BookResponse(ApiSchema):
     nome: str
     descricao: str
     disponivel: bool
+    favorito: bool = False
     autor: AuthorResponse
     imagens: list[BookImageResponse]
     criado_em: datetime

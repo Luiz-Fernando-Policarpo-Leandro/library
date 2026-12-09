@@ -30,12 +30,17 @@ from app.schemas.book import (
 router = APIRouter(prefix="/api/books", tags=["Livros"])
 
 
-def serialize_book(book: Book) -> BookResponse:
+def user_can_favorite(user: User | None) -> bool:
+    return user is not None and user.perfil in (UserRole.READER, UserRole.WRITER)
+
+
+def serialize_book(book: Book, *, favorited: bool = False) -> BookResponse:
     return BookResponse(
         id_livro=book.id_livro,
         nome=book.nome,
         descricao=book.descricao,
         disponivel=book.disponivel,
+        favorito=favorited,
         autor={"id_usuario": book.autor.id_usuario, "nome": book.autor.nome},
         imagens=[
             {"id_imagem_livro": image.id_imagem_livro, "caminho": image.caminho, "ordem": image.ordem}
@@ -117,8 +122,9 @@ def upload_book_images(
 def list_public_books(nome: str | None = None, autor: str | None = None,
                       page: int = Query(default=1, ge=1),
                       size: int = Query(default=20, ge=1, le=100),
-                      db: Session = Depends(get_db)):
-    filters = [Book.disponivel.is_(True)]
+                      db: Session = Depends(get_db),
+                      current: User | None = Depends(get_optional_current_user)):
+    filters = [Book.disponivel.is_(True), User.perfil != UserRole.READER, User.ativo]
     if nome:
         filters.append(Book.nome.ilike(f"%{nome}%"))
     if autor:
@@ -138,7 +144,25 @@ def list_public_books(nome: str | None = None, autor: str | None = None,
         .offset((page - 1) * size)
         .limit(size)
     ).all()
-    return {"items": [serialize_book(book) for book in books], "total": total, "page": page, "size": size}
+    favorite_ids = set()
+    if current is not None and user_can_favorite(current) and books:
+        favorite_ids = set(
+            db.scalars(
+                select(Favorite.id_livro).where(
+                    Favorite.id_usuario == current.id_usuario,
+                    Favorite.id_livro.in_([book.id_livro for book in books]),
+                )
+            ).all()
+        )
+    return {
+        "items": [
+            serialize_book(book, favorited=book.id_livro in favorite_ids)
+            for book in books
+        ],
+        "total": total,
+        "page": page,
+        "size": size,
+    }
 
 
 @router.get("/autocomplete", response_model=list[BookSuggestionResponse])
@@ -193,7 +217,10 @@ def get_book(
     if not book.disponivel and not can_view_unavailable:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Livro nao encontrado")
 
-    return serialize_book(book)
+    is_favorite = False
+    if current is not None and user_can_favorite(current):
+        is_favorite = db.get(Favorite, (current.id_usuario, book_id)) is not None
+    return serialize_book(book, favorited=is_favorite)
 
 
 @router.post("", response_model=BookResponse, status_code=status.HTTP_201_CREATED)
