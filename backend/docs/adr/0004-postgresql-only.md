@@ -1,6 +1,6 @@
 # ADR 0004: PostgreSQL obrigatório
 
-- **Status:** Aceita
+- **Status:** Substituída por [ADR 0005](./0005-sqlite-and-postgresql.md)
 - **Registrada em:** 2026-12-06
 
 ## Contexto

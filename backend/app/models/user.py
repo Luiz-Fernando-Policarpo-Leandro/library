@@ -1,7 +1,17 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Enum, Identity, String, UniqueConstraint, func, text
+from sqlalchemy import (
+    Boolean,
+    DateTime,
+    Enum,
+    Identity,
+    Integer,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utc_now
@@ -36,6 +46,12 @@ class User(Base):
         default=UserRole.READER,
     )
     ativo: Mapped[bool] = mapped_column("Ativo", Boolean, default=True, server_default=text("TRUE"))
+    credencial_versao: Mapped[int] = mapped_column(
+        "CredencialVersao",
+        Integer,
+        default=1,
+        server_default=text("1"),
+    )
     criado_em: Mapped[datetime] = mapped_column(
         "CriadoEm",
         DateTime(timezone=True),
