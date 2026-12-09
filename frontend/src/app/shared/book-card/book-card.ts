@@ -3,7 +3,7 @@ import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Book, BookApi } from '../../book-api';
 
-export type BookCardMode = 'managed' | 'favorite';
+export type BookCardMode = 'managed' | 'favorite' | 'readonly';
 
 @Component({
   selector: 'app-book-card',

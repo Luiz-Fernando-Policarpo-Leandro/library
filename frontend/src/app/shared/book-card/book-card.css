@@ -77,6 +77,12 @@
   margin: 7px 0;
 }
 
+.book-author a {
+  color: inherit;
+  text-decoration-color: var(--green);
+  text-underline-offset: 3px;
+}
+
 .book-description {
   display: -webkit-box;
   margin: 0;

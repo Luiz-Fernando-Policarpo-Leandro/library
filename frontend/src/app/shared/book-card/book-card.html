@@ -18,7 +18,9 @@
         {{ book().disponivel ? 'Disponível' : 'Indisponível' }}
       </span>
     </div>
-    <p class="book-author">Por {{ book().autor.nome }}</p>
+    <p class="book-author">
+      Por <a [routerLink]="['/perfil', book().autor.id_usuario]">{{ book().autor.nome }}</a>
+    </p>
     <p class="book-description">{{ book().descricao }}</p>
     <div class="book-meta">
       <span>Criado: {{ book().criado_em | date: 'shortDate' }}</span>
@@ -40,7 +42,7 @@
           {{ book().disponivel ? 'Despublicar' : 'Publicar' }}
         </button>
       </div>
-    } @else {
+    } @else if (mode() === 'favorite') {
       <button
         type="button"
         class="secondary-button"
