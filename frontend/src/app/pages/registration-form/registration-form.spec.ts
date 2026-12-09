@@ -27,7 +27,7 @@ describe('RegistrationForm', () => {
       nome: 'Leitor de Teste',
       email: 'leitor@example.com',
       login: 'leitor',
-      senha: 'senha-segura',
+      senha: 'senha-segura123',
     });
 
     fixture.componentInstance.submit();
@@ -36,7 +36,7 @@ describe('RegistrationForm', () => {
       nome: 'Leitor de Teste',
       email: 'leitor@example.com',
       login: 'leitor',
-      senha: 'senha-segura',
+      senha: 'senha-segura123',
     });
     expect(fixture.componentInstance.successMessage()).toContain('Cadastro realizado');
   });
@@ -52,7 +52,7 @@ describe('RegistrationForm', () => {
       nome: 'Leitor de Teste',
       email: 'leitor@example.com',
       login: 'leitor',
-      senha: 'senha-segura',
+      senha: 'senha-segura123',
     });
     fixture.componentInstance.submit();
 

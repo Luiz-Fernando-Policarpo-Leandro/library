@@ -39,7 +39,12 @@ export class RegistrationForm {
     }),
     senha: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(6), Validators.maxLength(128)],
+      validators: [
+        Validators.required,
+        Validators.minLength(8),
+        Validators.maxLength(128),
+        Validators.pattern(/^(?=.*[A-Za-z])(?=.*\d).+$/),
+      ],
     }),
   });
 

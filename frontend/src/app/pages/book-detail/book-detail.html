@@ -54,7 +54,10 @@
 
         <div class="book-information">
           <h1>{{ book()!.nome }}</h1>
-          <p class="author-line">Por {{ book()!.autor.nome }}</p>
+          <p class="author-line">
+            Por
+            <a [routerLink]="['/perfil', book()!.autor.id_usuario]">{{ book()!.autor.nome }}</a>
+          </p>
 
           <section class="description">
             <h2>Descrição</h2>
@@ -66,9 +69,16 @@
             · Atualizado: {{ book()!.atualizado_em | date: 'shortDate' }}
           </p>
           <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
-          @if (auth.currentUser()?.perfil === 'LEITOR' && book()!.disponivel) {
-            <button type="button" class="favorite-button" [disabled]="addingFavorite() || favorited()" (click)="addFavorite(book()!)">
-              {{ favorited() ? 'Adicionado aos favoritos' : addingFavorite() ? 'Adicionando...' : 'Favoritar livro' }}
+          @if (canFavorite() && book()!.disponivel) {
+            <button
+              type="button"
+              class="favorite-button"
+              [disabled]="addingFavorite()"
+              [attr.aria-pressed]="favorited()"
+              (click)="toggleFavorite(book()!)"
+            >
+              <span aria-hidden="true">{{ favorited() ? '♥' : '♡' }}</span>
+              {{ addingFavorite() ? 'Salvando...' : favorited() ? 'Remover dos favoritos' : 'Favoritar livro' }}
             </button>
           }
           @if (canManage(book()!)) {

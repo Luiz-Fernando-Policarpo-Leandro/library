@@ -4,7 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { AuthService } from '../../auth.service';
 import { Book, BookApi, BookSuggestion } from '../../book-api';
+import { FavoritesApi } from '../../favorites-api';
 
 @Component({
   selector: 'app-catalog',
@@ -15,6 +17,8 @@ import { Book, BookApi, BookSuggestion } from '../../book-api';
 })
 export class Catalog implements OnInit {
   private readonly api = inject(BookApi);
+  private readonly favorites = inject(FavoritesApi);
+  readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -28,7 +32,14 @@ export class Catalog implements OnInit {
   readonly loadingSuggestions = signal(false);
   readonly hasError = signal(false);
   readonly suggestionError = signal(false);
+  readonly favoriteBusyId = signal<number | null>(null);
+  readonly favoriteMessage = signal('');
   readonly pageSize = 12;
+
+  canFavorite(): boolean {
+    const role = this.auth.currentUser()?.perfil;
+    return role === 'LEITOR' || role === 'ESCRITOR';
+  }
 
   ngOnInit(): void {
     this.loadBooks();
@@ -82,6 +93,33 @@ export class Catalog implements OnInit {
 
   imageUrl(path: string): string {
     return this.api.imageUrl(path);
+  }
+
+  toggleFavorite(book: Book): void {
+    if (!this.canFavorite() || this.favoriteBusyId() !== null) return;
+    this.favoriteBusyId.set(book.id_livro);
+    this.favoriteMessage.set('');
+    const request = book.favorito
+      ? this.favorites.remove(book.id_livro)
+      : this.favorites.add(book.id_livro);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        const favorited = !book.favorito;
+        this.books.update((books) =>
+          books.map((item) =>
+            item.id_livro === book.id_livro ? { ...item, favorito: favorited } : item,
+          ),
+        );
+        this.favoriteMessage.set(
+          favorited ? 'Livro adicionado aos favoritos.' : 'Livro removido dos favoritos.',
+        );
+        this.favoriteBusyId.set(null);
+      },
+      error: () => {
+        this.favoriteMessage.set('Não foi possível atualizar este favorito.');
+        this.favoriteBusyId.set(null);
+      },
+    });
   }
 
   private loadBooks(page = 1): void {

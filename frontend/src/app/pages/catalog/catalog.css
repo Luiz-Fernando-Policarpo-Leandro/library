@@ -216,6 +216,45 @@
   background: #b87558;
 }
 
+.book-card-link {
+  display: block;
+}
+
+.favorite-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: white;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.favorite-toggle span {
+  color: #a1264b;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.favorite-toggle.is-favorite {
+  border-color: #e4b7c5;
+  color: #7d2340;
+}
+
+.favorite-toggle:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.favorite-feedback {
+  color: var(--green);
+  font-size: 12px;
+}
+
 .cover-tone-1 {
   background: #7d9280;
 }

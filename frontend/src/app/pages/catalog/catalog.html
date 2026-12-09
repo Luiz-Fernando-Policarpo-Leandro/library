@@ -81,26 +81,45 @@
           <p>Tente outro título ou autor para continuar sua busca.</p>
         </div>
       } @else {
+        @if (favoriteMessage()) {
+          <p class="favorite-feedback" role="status">{{ favoriteMessage() }}</p>
+        }
         <div class="book-grid">
           @for (book of books(); track book.id_livro; let index = $index) {
-            <a class="book-card" [routerLink]="['/livros', book.id_livro]">
-              <div class="book-cover" [class]="'book-cover cover-tone-' + (index % 5)">
-                <span class="cover-monogram" aria-hidden="true">{{ book.nome.slice(0, 1) }}</span>
-                @if (book.imagens.length) {
-                  <img
-                    class="cover-image"
-                    [src]="imageUrl(book.imagens[0].caminho)"
-                    [alt]="'Capa de ' + book.nome"
-                    loading="lazy"
-                    (error)="imageFailed($event)"
-                  />
-                }
-              </div>
-              <div class="book-card-copy">
-                <span class="book-author">{{ book.autor.nome }}</span>
-                <h3>{{ book.nome }}</h3>
-              </div>
-            </a>
+            <article class="book-card">
+              <a class="book-card-link" [routerLink]="['/livros', book.id_livro]">
+                <div class="book-cover" [class]="'book-cover cover-tone-' + (index % 5)">
+                  <span class="cover-monogram" aria-hidden="true">{{ book.nome.slice(0, 1) }}</span>
+                  @if (book.imagens.length) {
+                    <img
+                      class="cover-image"
+                      [src]="imageUrl(book.imagens[0].caminho)"
+                      [alt]="'Capa de ' + book.nome"
+                      loading="lazy"
+                      (error)="imageFailed($event)"
+                    />
+                  }
+                </div>
+                <div class="book-card-copy">
+                  <span class="book-author">{{ book.autor.nome }}</span>
+                  <h3>{{ book.nome }}</h3>
+                </div>
+              </a>
+              @if (canFavorite()) {
+                <button
+                  type="button"
+                  class="favorite-toggle"
+                  [class.is-favorite]="book.favorito"
+                  [disabled]="favoriteBusyId() !== null"
+                  [attr.aria-pressed]="book.favorito === true"
+                  [attr.aria-label]="book.favorito ? 'Remover ' + book.nome + ' dos favoritos' : 'Adicionar ' + book.nome + ' aos favoritos'"
+                  (click)="toggleFavorite(book)"
+                >
+                  <span aria-hidden="true">{{ book.favorito ? '♥' : '♡' }}</span>
+                  {{ book.favorito ? 'Favorito' : 'Favoritar' }}
+                </button>
+              }
+            </article>
           }
         </div>
 

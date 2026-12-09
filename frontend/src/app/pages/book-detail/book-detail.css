@@ -105,6 +105,12 @@
   margin: 0 0 24px;
 }
 
+.author-line a {
+  color: var(--green);
+  text-decoration-color: var(--green);
+  text-underline-offset: 3px;
+}
+
 .description h2 {
   margin: 0 0 8px;
   font: normal 20px var(--serif);

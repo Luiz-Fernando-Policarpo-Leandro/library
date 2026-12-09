@@ -47,11 +47,16 @@
       type="password"
       formControlName="senha"
       autocomplete="new-password"
-      minlength="6"
+      minlength="8"
       maxlength="128"
     />
+    <small class="field-hint">
+      Mínimo de 8 caracteres, com ao menos uma letra e um número.
+    </small>
     @if (form.controls.senha.touched && form.controls.senha.invalid) {
-      <small class="field-error">A senha deve ter ao menos 6 caracteres.</small>
+      <small class="field-error">
+        A senha deve ter ao menos 8 caracteres, com uma letra e um número.
+      </small>
     }
 
     @if (errorMessage()) {

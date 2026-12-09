@@ -39,7 +39,7 @@ describe('Favorites', () => {
     fixture.detectChanges();
   });
 
-  it('loads the reader favorites and removes the selected book', () => {
+  it('loads the authenticated user favorites and removes the selected book', () => {
     expect(favorites.list).toHaveBeenCalledOnce();
     expect(fixture.nativeElement.textContent).toContain('Livro favorito');
 

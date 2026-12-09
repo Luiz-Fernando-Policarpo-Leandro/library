@@ -66,6 +66,11 @@
   font-size: 12px;
 }
 
+.field-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .form-success {
   color: #26734d;
   font-size: 13px;

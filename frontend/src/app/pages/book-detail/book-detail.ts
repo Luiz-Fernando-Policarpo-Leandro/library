@@ -35,20 +35,31 @@ export class BookDetail implements OnInit {
       || (user?.perfil === 'ESCRITOR' && user.id_usuario === book.autor.id_usuario);
   }
 
-  addFavorite(book: Book): void {
-    if (this.addingFavorite() || this.favorited()) return;
+  canFavorite(): boolean {
+    const role = this.auth.currentUser()?.perfil;
+    return role === 'LEITOR' || role === 'ESCRITOR';
+  }
+
+  toggleFavorite(book: Book): void {
+    if (this.addingFavorite() || !this.canFavorite()) return;
     this.addingFavorite.set(true);
     this.favoriteMessage.set('');
-    this.favorites.add(book.id_livro)
+    const request = this.favorited()
+      ? this.favorites.remove(book.id_livro)
+      : this.favorites.add(book.id_livro);
+    request
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.favorited.set(true);
-          this.favoriteMessage.set('Livro adicionado aos favoritos.');
+          const favorited = !this.favorited();
+          this.favorited.set(favorited);
+          this.favoriteMessage.set(
+            favorited ? 'Livro adicionado aos favoritos.' : 'Livro removido dos favoritos.',
+          );
           this.addingFavorite.set(false);
         },
         error: () => {
-          this.favoriteMessage.set('Não foi possível adicionar este livro aos favoritos.');
+          this.favoriteMessage.set('Não foi possível atualizar este favorito.');
           this.addingFavorite.set(false);
         },
       });
@@ -58,6 +69,7 @@ export class BookDetail implements OnInit {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const id = Number(params.get('id'));
       this.book.set(null);
+      this.favorited.set(false);
       this.loading.set(true);
       this.hasError.set(false);
 
@@ -71,6 +83,7 @@ export class BookDetail implements OnInit {
         .subscribe({
           next: (book) => {
             this.book.set(book);
+            this.favorited.set(book?.favorito === true);
             this.activeImage.set(0);
             this.loading.set(false);
           },

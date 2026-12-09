@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EMPTY, switchMap } from 'rxjs';
 import { Book, BookApi } from '../../book-api';
 import { AuthService } from '../../auth.service';
 import { BookCard } from '../../shared/book-card/book-card';
@@ -16,9 +17,11 @@ export class BookManagement implements OnInit {
   private readonly api = inject(BookApi);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
   readonly books = signal<Book[]>([]);
+  readonly profileUserId = signal<number | null>(null);
   readonly loading = signal(true);
   readonly hasError = signal(false);
   readonly busyBookId = signal<number | null>(null);
@@ -28,8 +31,52 @@ export class BookManagement implements OnInit {
     return this.auth.currentUser()?.perfil === 'BACKOFFICE';
   }
 
+  get isProfileBooks(): boolean {
+    return this.profileUserId() !== null;
+  }
+
+  get canManageBooks(): boolean {
+    const user = this.auth.currentUser();
+    const profileUserId = this.profileUserId();
+    return user?.perfil === 'BACKOFFICE'
+      || (user?.perfil === 'ESCRITOR'
+        && (profileUserId === null || user.id_usuario === profileUserId));
+  }
+
   ngOnInit(): void {
-    this.loadBooks();
+    this.route.paramMap
+      .pipe(
+        switchMap((params) => {
+          this.loading.set(true);
+          this.hasError.set(false);
+          this.books.set([]);
+          const routeId = params.get('id');
+          if (routeId === null) {
+            this.profileUserId.set(null);
+            return this.api.getMyBooks();
+          }
+
+          const userId = Number(routeId);
+          this.profileUserId.set(userId);
+          if (!Number.isInteger(userId) || userId < 1) {
+            this.loading.set(false);
+            this.hasError.set(true);
+            return EMPTY;
+          }
+          return this.api.getUserBooks(userId);
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (books) => {
+          this.books.set(books);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.hasError.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 
   edit(book: Book): void {
@@ -62,19 +109,4 @@ export class BookManagement implements OnInit {
       });
   }
 
-  private loadBooks(): void {
-    this.api
-      .getMyBooks()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (books) => {
-          this.books.set(books);
-          this.loading.set(false);
-        },
-        error: () => {
-          this.hasError.set(true);
-          this.loading.set(false);
-        },
-      });
-  }
 }

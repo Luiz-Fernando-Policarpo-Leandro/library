@@ -1,8 +1,16 @@
 <section class="profile-page" aria-labelledby="profile-title">
-  @if (auth.currentUser(); as user) {
+  @if (loading()) {
+    <p class="profile-message" role="status">Carregando perfil...</p>
+  } @else if (hasError()) {
+    <div class="profile-card profile-empty">
+      <h1 id="profile-title">Perfil não encontrado</h1>
+      <p>Não foi possível carregar este perfil.</p>
+      <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
+    </div>
+  } @else if (profile(); as user) {
     <article class="profile-card">
       <header class="profile-heading">
-        <p>Minha conta</p>
+        <p>{{ isOwnProfile ? 'Minha conta' : 'Perfil do usuário' }}</p>
         <h1 id="profile-title">{{ user.nome }}</h1>
         <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
       </header>
@@ -12,47 +20,109 @@
           <dt>Identificação</dt>
           <dd>{{ user.id_usuario }}</dd>
         </div>
-        <div>
-          <dt>E-mail</dt>
-          <dd>{{ user.email }}</dd>
-        </div>
-        <div>
-          <dt>Login</dt>
-          <dd>{{ user.login }}</dd>
-        </div>
+        @if (user.login !== undefined) {
+          <div>
+            <dt>Login</dt>
+            <dd>{{ user.login }}</dd>
+          </div>
+        }
         <div>
           <dt>Tipo de perfil</dt>
           <dd>{{ roleLabel(user.perfil) }}</dd>
         </div>
-        <div>
-          <dt>Situação da conta</dt>
-          <dd>{{ user.ativo ? 'Ativa' : 'Inativa' }}</dd>
-        </div>
+        @if (user.email !== undefined) {
+          <div>
+            <dt>E-mail</dt>
+            <dd>{{ user.email }}</dd>
+          </div>
+        }
+        @if (user.ativo !== undefined) {
+          <div>
+            <dt>Situação da conta</dt>
+            <dd>{{ user.ativo ? 'Ativa' : 'Inativa' }}</dd>
+          </div>
+        }
       </dl>
 
       <div class="profile-actions">
         <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
-        <button type="button" class="logout-button" (click)="logout()">Sair</button>
-        @if (user.perfil === 'LEITOR') {
-          <a class="detail-button" routerLink="/favoritos">Meus favoritos</a>
-        } @else if (user.perfil === 'ESCRITOR') {
-          <a class="detail-button" routerLink="/meus-livros">Meus livros</a>
-          <a class="detail-button" routerLink="/livros/novo">Criar livro</a>
-        } @else {
-          <a class="detail-button" routerLink="/backoffice/livros">Gerir publicações</a>
-          <a class="detail-button" routerLink="/backoffice/usuarios">Gerir usuários</a>
-          <a class="detail-button" routerLink="/backoffice/escritores/novo">Cadastrar escritor</a>
+        @if (isOwnProfile) {
+          <button type="button" class="logout-button" (click)="logout()">Sair</button>
+          @if (user.perfil === 'LEITOR') {
+            <a class="detail-button" routerLink="/favoritos">Meus favoritos</a>
+          } @else if (user.perfil === 'ESCRITOR') {
+            <a class="detail-button" routerLink="/favoritos">Meus favoritos</a>
+            <a class="detail-button" routerLink="/livros/novo">Criar livro</a>
+          } @else {
+            <a class="detail-button" routerLink="/backoffice/livros">Gerir publicações</a>
+            <a class="detail-button" routerLink="/backoffice/usuarios">Gerir usuários</a>
+            <a class="detail-button" routerLink="/backoffice/escritores/novo">Cadastrar escritor</a>
+          }
+        } @else if (!auth.currentUser()) {
+          <a class="detail-button" routerLink="/login">Entrar</a>
         }
+
+        @if (user.perfil === 'ESCRITOR') {
+        <a
+          class="detail-button"
+          [routerLink]="['/perfil', user.id_usuario, 'livros']"
+        >
+          {{ isOwnProfile ? 'Meus livros' : 'Livros do autor' }}
+        </a>
+      }
+
       </div>
       @if (logoutError) {
         <p role="alert">{{ logoutError }}</p>
       }
+
+      @if (isOwnProfile) {
+        <form class="password-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+          <h2>Alterar senha</h2>
+          <p>
+            Ao trocar a senha, todas as sessões abertas em outros dispositivos são
+            encerradas.
+          </p>
+
+          <label for="current-password">Senha atual</label>
+          <input
+            id="current-password"
+            type="password"
+            formControlName="senhaAtual"
+            autocomplete="current-password"
+            maxlength="128"
+          />
+
+          <label for="new-password">Nova senha</label>
+          <input
+            id="new-password"
+            type="password"
+            formControlName="novaSenha"
+            autocomplete="new-password"
+            minlength="8"
+            maxlength="128"
+          />
+          <small class="field-hint">
+            Mínimo de 8 caracteres, com ao menos uma letra e um número.
+          </small>
+
+          <button type="submit" [disabled]="changingPassword() || passwordForm.invalid">
+            {{ changingPassword() ? 'Alterando...' : 'Alterar senha' }}
+          </button>
+
+          @if (passwordMessage()) {
+            <p class="form-success" role="status">{{ passwordMessage() }}</p>
+          }
+          @if (passwordError()) {
+            <p class="form-error" role="alert">{{ passwordError() }}</p>
+          }
+        </form>
+      }
     </article>
   } @else {
     <div class="profile-card profile-empty">
-      <h1 id="profile-title">Entre para ver seu perfil</h1>
-      <p>Faça login para consultar os dados da sua conta.</p>
-      <a class="detail-button" routerLink="/login">Entrar</a>
+      <h1 id="profile-title">Perfil indisponível</h1>
+      <a class="detail-button" routerLink="/">Voltar ao catálogo</a>
     </div>
   }
 </section>
