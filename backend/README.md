@@ -163,11 +163,9 @@ As rotas da API começam com `/api`. Endpoints protegidos usam o cookie HttpOnly
 | `PUT`    | `/api/favorites/{book_id}`        | Leitor/Escritor     | Adiciona um livro disponível aos favoritos                        |
 | `DELETE` | `/api/favorites/{book_id}`        | Leitor/Escritor     | Remove um favorito                                                 |
 
-
 O cadastro público cria usuários com perfil `LEITOR`; a criação de escritores e a alteração de perfis entre leitor e escritor são restritas ao BackOffice. O BackOffice também pode publicar livros para um escritor ativo, informando `id_usuario` ou `IDUsuario` no corpo da requisição. Escritores publicam para si mesmos.
 
 As requisições JSON aceitam campos em `snake_case` e `PascalCase`; as respostas continuam em `snake_case`. No banco, tabelas e colunas seguem `PascalCase`, conforme o modelo do desafio.
-
 
 ## Testes
 

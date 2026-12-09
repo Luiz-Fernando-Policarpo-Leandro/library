@@ -6,21 +6,27 @@
         >Catálogo</a
       >
       @if (auth.currentUser(); as user) {
-        <div class="profile-area" aria-label="Perfil do usuário">
-          <div class="profile-identity">
-            <span class="profile-name">{{ user.nome }}</span>
-            <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
-          </div>
-          <a routerLink="/perfil" routerLinkActive="active">Meu perfil</a>
-        </div>
+        <a
+          class="profile-area"
+          routerLink="/perfil"
+          routerLinkActive="active"
+          [attr.aria-label]="'Abrir perfil de ' + user.nome"
+        >
+          <span class="profile-name">{{ user.nome }}</span>
+          <span class="profile-role">{{ roleLabel(user.perfil) }}</span>
+        </a>
       } @else {
         <a routerLink="/login" routerLinkActive="active">Entrar</a>
+        <a routerLink="/cadastro" routerLinkActive="active">Cadastre-se</a>
       }
     </nav>
   </div>
 </header>
 
 <main>
+  @if (auth.initializationError()) {
+    <p role="alert">Não foi possível verificar sua sessão. Algumas funções podem estar indisponíveis.</p>
+  }
   <router-outlet />
 </main>
 

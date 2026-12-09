@@ -1,0 +1,133 @@
+<section class="users-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Administração</p>
+      <h1>Gestão de usuários</h1>
+      <p>Consulte os usuários e altere os perfis de leitor e escritor.</p>
+    </div>
+    <div class="page-actions">
+      <a class="secondary-link" routerLink="/backoffice/escritores/novo">Cadastrar escritor</a>
+      <a class="primary-link" routerLink="/backoffice/livros">Publicações</a>
+    </div>
+  </header>
+
+  @if (message()) {
+    <p class="feedback" role="status">{{ message() }}</p>
+  }
+  @if (errorMessage()) {
+    <p class="feedback error" role="alert">{{ errorMessage() }}</p>
+  }
+  @if (loading()) {
+    <p class="state-message" role="status">Carregando usuários...</p>
+  } @else if (hasError()) {
+    <p class="state-message error" role="alert">Não foi possível carregar os usuários.</p>
+  } @else if (!users().length) {
+    <p class="state-message">Nenhum usuário cadastrado.</p>
+  } @else {
+    <div class="user-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Id</th>
+            <th>Nome</th>
+            <th>E-mail</th>
+            <th>Login</th>
+            <th>Perfil</th>
+            <th>Situação</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (user of users(); track user.id_usuario) {
+            <tr>
+              <td>{{ user.id_usuario }}</td>
+              <td>{{ user.nome }}</td>
+              <td>{{ user.email }}</td>
+              <td>{{ user.login }}</td>
+              <td>{{ roleLabel(user.perfil) }}</td>
+              <td>{{ user.ativo ? 'Ativo' : 'Inativo' }}</td>
+              <td class="user-actions">
+                @if (user.perfil === 'LEITOR') {
+                  <button
+                    type="button"
+                    [disabled]="busyUserId() !== null || !user.ativo"
+                    (click)="promote(user)"
+                  >
+                    {{ busyUserId() === user.id_usuario ? 'Promovendo...' : 'Promover' }}
+                  </button>
+                } @else if (user.perfil === 'ESCRITOR') {
+                  <button
+                    type="button"
+                    [disabled]="busyUserId() !== null || !user.ativo"
+                    (click)="demote(user)"
+                  >
+                    {{ busyUserId() === user.id_usuario ? 'Revertendo...' : 'Despromover' }}
+                  </button>
+
+                  <button [routerLink]="['/perfil', user.id_usuario, 'livros']">
+                    Livros do autor
+                  </button>
+                } @else {
+                  <span aria-label="Sem ação de perfil disponível">—</span>
+                }
+                @if (!isCurrentUser(user)) {
+                  <button
+                    type="button"
+                    class="secondary-action"
+                    [disabled]="busyUserId() !== null"
+                    (click)="openPasswordDialog(user)"
+                  >
+                    Redefinir senha
+                  </button>
+                  <button
+                    type="button"
+                    class="situation-button"
+                    [disabled]="busyUserId() !== null"
+                    (click)="toggleSituation(user)"
+                  >
+                    {{ user.ativo ? 'Desativar' : 'Ativar' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (passwordDialogUser(); as target) {
+    <div class="dialog-backdrop" role="presentation" (click)="closePasswordDialog()"></div>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="password-dialog-title">
+      <h2 id="password-dialog-title">Redefinir senha de {{ target.nome }}</h2>
+      <p>
+        A nova senha deve ter ao menos 8 caracteres, com uma letra e um número. As sessões abertas
+        deste usuário serão encerradas.
+      </p>
+
+      <label for="reset-password">Nova senha</label>
+      <input
+        id="reset-password"
+        type="password"
+        autocomplete="new-password"
+        minlength="8"
+        maxlength="128"
+        [value]="newPassword()"
+        (input)="updateNewPassword($any($event.target).value)"
+      />
+
+      <div class="dialog-actions">
+        <button type="button" class="secondary-action" (click)="closePasswordDialog()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          [disabled]="busyUserId() !== null || newPassword().length < 8"
+          (click)="confirmPasswordReset()"
+        >
+          {{ busyUserId() === target.id_usuario ? 'Redefinindo...' : 'Redefinir senha' }}
+        </button>
+      </div>
+    </div>
+  }
+</section>

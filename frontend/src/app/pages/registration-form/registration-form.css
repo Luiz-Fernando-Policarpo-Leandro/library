@@ -1,0 +1,77 @@
+.registration-page {
+  display: grid;
+  min-height: 60vh;
+  place-items: center;
+  padding: 40px 20px;
+}
+
+.registration-form {
+  display: grid;
+  width: min(100%, 440px);
+  gap: 10px;
+  padding: 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+}
+
+.registration-form h1 {
+  margin: 0;
+  color: var(--green-dark);
+  font: normal 28px var(--serif);
+}
+
+.registration-form p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.registration-form label {
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.registration-form input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.registration-form button {
+  min-height: 42px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--green);
+  color: white;
+  cursor: pointer;
+}
+
+.registration-form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.registration-form a {
+  color: var(--green);
+  font-size: 13px;
+}
+
+.field-error,
+.form-error {
+  color: #a12622;
+  font-size: 12px;
+}
+
+.field-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.form-success {
+  color: #26734d;
+  font-size: 13px;
+}
