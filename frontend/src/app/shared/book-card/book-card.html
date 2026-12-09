@@ -1,0 +1,56 @@
+<article class="book-card">
+  <a class="book-cover" [routerLink]="['/livros', book().id_livro]">
+    <span class="cover-fallback" aria-hidden="true">{{ book().nome.slice(0, 1) }}</span>
+    @if (book().imagens.length) {
+      <img
+        [src]="imageUrl(book().imagens[0].caminho)"
+        [alt]="'Capa de ' + book().nome"
+        loading="lazy"
+        (error)="imageFailed($event)"
+      />
+    }
+  </a>
+
+  <div class="book-copy">
+    <div class="book-heading">
+      <h2>{{ book().nome }}</h2>
+      <span class="availability" [class.unavailable]="!book().disponivel">
+        {{ book().disponivel ? 'Disponível' : 'Indisponível' }}
+      </span>
+    </div>
+    <p class="book-author">
+      Por <a [routerLink]="['/perfil', book().autor.id_usuario]">{{ book().autor.nome }}</a>
+    </p>
+    <p class="book-description">{{ book().descricao }}</p>
+    <div class="book-meta">
+      <span>Criado: {{ book().criado_em | date: 'shortDate' }}</span>
+      <span>Atualizado: {{ book().atualizado_em | date: 'shortDate' }}</span>
+    </div>
+    <a class="detail-link" [routerLink]="['/livros', book().id_livro]">Ver detalhes</a>
+
+    @if (mode() === 'managed') {
+      <div class="book-actions">
+        <button type="button" class="secondary-button" [disabled]="busy()" (click)="edit.emit(book())">
+          Editar
+        </button>
+        <button
+          type="button"
+          class="secondary-button"
+          [disabled]="busy()"
+          (click)="toggleAvailability.emit(book())"
+        >
+          {{ book().disponivel ? 'Despublicar' : 'Publicar' }}
+        </button>
+      </div>
+    } @else if (mode() === 'favorite') {
+      <button
+        type="button"
+        class="secondary-button"
+        [disabled]="busy()"
+        (click)="removeFavorite.emit(book())"
+      >
+        {{ busy() ? 'Removendo...' : 'Remover dos favoritos' }}
+      </button>
+    }
+  </div>
+</article>

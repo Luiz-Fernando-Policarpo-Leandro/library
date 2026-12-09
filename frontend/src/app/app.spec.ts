@@ -13,7 +13,15 @@ describe('App', () => {
       imports: [App],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { currentUser, logout: vi.fn() } },
+        {
+          provide: AuthService,
+          useValue: {
+            currentUser,
+            initialized: signal(true),
+            initializationError: signal(false),
+            logout: vi.fn(),
+          },
+        },
       ],
     }).compileComponents();
   });
@@ -46,9 +54,10 @@ describe('App', () => {
     await fixture.whenStable();
     const profile = fixture.nativeElement.querySelector('.profile-area') as HTMLElement;
 
+    expect(profile.tagName).toBe('A');
+    expect(profile.getAttribute('href')).toBe('/perfil');
     expect(profile.textContent).toContain('Ana Leitora');
-    expect(profile.querySelector('button')).toBeNull();
-    expect(profile.textContent).toContain('Meu perfil');
+    expect(profile.querySelector('.profile-role')).toBeTruthy();
 
     const roleLabels = [
       { perfil: 'LEITOR', label: 'Leitor' },

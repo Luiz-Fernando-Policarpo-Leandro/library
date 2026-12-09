@@ -1,0 +1,66 @@
+<section class="management-page">
+  <header class="management-heading">
+    <div>
+      <p class="eyebrow">
+        {{ isProfileBooks ? 'Perfil do autor' : isBackoffice ? 'Administração' : 'Área do escritor' }}
+      </p>
+      <h1>
+        {{ isProfileBooks
+          ? 'Livros do autor'
+          : isBackoffice ? 'Publicações da plataforma' : 'Meus livros' }}
+      </h1>
+      <p>
+        {{ isProfileBooks
+          ? canManageBooks
+            ? 'Consulte e administre livros disponíveis e indisponíveis deste autor.'
+            : 'Consulte os livros disponíveis deste autor.'
+          : isBackoffice
+            ? 'Consulte e administre livros disponíveis e indisponíveis.'
+            : 'Gerencie suas publicações e acompanhe sua disponibilidade.' }}
+      </p>
+    </div>
+    <div class="management-links">
+      @if (canManageBooks && !isProfileBooks) {
+        <a class="primary-link" routerLink="/livros/novo">Criar livro</a>
+      }
+      @if (isProfileBooks) {
+        <a class="secondary-link" [routerLink]="['/perfil', profileUserId()]">Voltar ao perfil</a>
+      }
+      @if (isBackoffice) {
+        <a class="secondary-link" routerLink="/backoffice/usuarios">Gestão de usuários</a>
+      }
+    </div>
+  </header>
+
+  @if (feedback()) {
+    <p class="feedback" role="status">{{ feedback() }}</p>
+  }
+  @if (loading()) {
+    <p class="state-message" role="status">Carregando publicações...</p>
+  } @else if (hasError()) {
+    <p class="state-message error" role="alert">Não foi possível carregar as publicações.</p>
+  } @else if (!books().length) {
+    <div class="state-message">
+      <h2>Nenhuma publicação encontrada</h2>
+      <p>
+        {{ canManageBooks && !isProfileBooks
+          ? 'Use “Criar livro” para adicionar a primeira publicação.'
+          : canManageBooks
+            ? 'Este autor ainda não possui livros cadastrados.'
+            : 'Este autor ainda não possui livros disponíveis.' }}
+      </p>
+    </div>
+  } @else {
+    <div class="book-list">
+      @for (book of books(); track book.id_livro) {
+        <app-book-card
+          [book]="book"
+          [mode]="canManageBooks ? 'managed' : 'readonly'"
+          [busy]="busyBookId() === book.id_livro"
+          (edit)="edit($event)"
+          (toggleAvailability)="toggleAvailability($event)"
+        />
+      }
+    </div>
+  }
+</section>

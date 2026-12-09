@@ -73,14 +73,11 @@ input:focus-visible {
 
 .profile-area {
   display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.profile-identity {
-  display: grid;
-  justify-items: start;
-  gap: 3px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 6px 0;
+  color: inherit;
 }
 
 .profile-name {
@@ -89,6 +86,9 @@ input:focus-visible {
 }
 
 .profile-role {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #e8eee8;
   color: var(--green-dark);
   font-size: 11px;
 }
@@ -144,9 +144,7 @@ main {
   }
 
   .profile-area {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 5px 8px;
+    align-items: flex-end;
   }
 
   .footer-inner {
